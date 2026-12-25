@@ -64,7 +64,7 @@ Todo el juego, con sus menús, se maneja con un control de Xbox One con Bluetoot
 
 Palanca izquierda moverte (con clic corres), palanca derecha mirar, RT disparar, LT apuntar, A saltar, X recargar, mantén X comprar/abrir/reparar, Y cambiar arma, B deslizarte (corriendo), clic de la palanca derecha cuchillo, RB o LB dinamita, cruceta arriba linterna, ☰ pausa. En los menús: cruceta para moverte, A elige, B regresa.
 
-La sensibilidad, la ayuda para apuntar, la vibración y la mirada invertida se cambian en la pausa cuando hay un control conectado. La misma guía está en el menú del juego, en «Control de Xbox». Conviene usar Chrome: Safari no arranca el sonido sólo con el control, hace falta un clic o una tecla.
+En el menú principal o en pausa, abre «Controles» → «Mando Xbox» para ajustar la sensibilidad, las zonas muertas, la ayuda para apuntar, la vibración y la mirada invertida. LB y RB cambian de pestaña. En «Probar mando» se iluminan los botones sin activar el menú. Suelta B para terminar la prueba. Conviene usar Chrome: Safari no arranca el sonido sólo con el control, hace falta un clic o una tecla.
 
 ## Menú de dev
 

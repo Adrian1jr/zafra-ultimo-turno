@@ -7,17 +7,61 @@
 <main id="s-load" class="scr"><div class="carga"><p class="marca">Zafra</p><p class="sub">Último turno</p><div class="barra"><i id="barra"></i></div><p id="load" role="status">Cargando</p></div></main>
 <main id="s-menu" class="scr"><div class="sack"><h1>Zafra</h1><p class="sub">Último turno</p></div>
 <div class="col"><p class="lead">El ingenio cerró hace veinte años. El turno de noche no se enteró. Clava las ventanas, junta dinero y aguanta hasta donde puedas.</p>
-<div class="mapas" role="radiogroup" aria-label="Mapa"><button role="radio" data-mapa="casa"><b>Casa de Raya</b><span>Dos plantas en ruinas. Sin luz, sin tragos, sin salida.</span><em></em></button><button role="radio" data-mapa="ingenio"><b>Ingenio San Lázaro</b><span>La fábrica completa: caldera, tragos, Trapiche y trampas.</span><em></em></button></div>
-<div class="fila"><button id="b-play">Entrar al turno</button><button id="b-mando" class="alt">Control de Xbox</button></div><p id="aviso" role="status"></p></div>
-<div class="keys tec"><p><kbd>W A S D</kbd>moverte</p><p><kbd>Shift</kbd>correr</p><p><kbd>C</kbd>deslizarte (corriendo)</p><p><kbd>Espacio</kbd>saltar</p><p><kbd>Clic</kbd>disparar</p><p><kbd>Clic der.</kbd>apuntar</p><p><kbd>R</kbd>recargar</p><p><kbd>F</kbd>comprar, abrir, reparar</p><p><kbd>V</kbd>cuchillo</p><p><kbd>G</kbd>dinamita</p><p><kbd>Q</kbd>cambiar arma</p><p><kbd>L</kbd>linterna</p><p><kbd>Esc</kbd>pausa y ajustes</p></div><div class="keys man" data-botones></div>
+<h3>Seleccionar mapa</h3>
+<div class="mapas" role="radiogroup" aria-label="Mapa"><button role="radio" data-mapa="casa"><img src="/casa.jpg" alt=""><b>Casa de Raya</b><span>Dos plantas en ruinas. Sin luz, sin tragos, sin salida.</span><em></em></button><button role="radio" data-mapa="ingenio"><img src="/ingenio.jpg" alt=""><b>Ingenio San Lázaro</b><span>La fábrica completa: caldera, tragos, Trapiche y trampas.</span><em></em></button></div>
+<div class="fila"><button id="b-play">Entrar al turno</button><button data-screen="settings" class="alt">Ajustes</button><button data-screen="controls" class="alt">Controles</button></div><p id="aviso" role="status"></p></div>
 <footer><button class="liga" id="b-cred">Créditos y licencias</button></footer></main>
-<main id="s-pause" class="scr dim"><h2>Pausa</h2><div class="col"><button id="b-resume">Seguir jugando</button><button id="b-restart" class="alt">Empezar de nuevo</button><button id="b-salir" class="alt">Cambiar de mapa</button><p id="lockmsg" role="status"></p></div><div class="opts"><label>Sensibilidad del ratón<input type="range" min=".2" max="3" step=".05" data-opt="sens"></label><label>Volumen<input type="range" min="0" max="1" step=".02" data-opt="vol"></label><label>Campo de visión<input type="range" min="60" max="100" step="1" data-opt="fov"></label><label>Brillo<input type="range" min=".6" max="1.8" step=".05" data-opt="bri"></label><label>Gráficos<select data-opt="q"><option value="alta">Altos</option><option value="media">Medios</option><option value="baja">Bajos</option></select></label>
-<label class="pad">Sensibilidad del control<input type="range" min=".3" max="2.5" step=".05" data-opt="sensM"></label><label class="pad">Ayuda para apuntar<select data-opt="ayuda"><option value="1">Sí</option><option value="0">No</option></select></label><label class="pad">Vibración<select data-opt="vibra"><option value="1">Sí</option><option value="0">No</option></select></label><label class="pad">Mirada invertida<select data-opt="invM"><option value="0">No</option><option value="1">Sí</option></select></label><button class="liga" id="b-mando2">Control de Xbox: cómo conectarlo</button></div></main>
+<main id="s-pause" class="scr dim"><h2>Pausa</h2>
+<div class="col">
+<button id="b-resume">Seguir jugando</button>
+<button data-screen="settings" class="alt">Ajustes</button>
+<button data-screen="controls" class="alt">Controles</button>
+<button id="b-restart" class="alt">Reiniciar partida</button>
+<button id="b-salir" class="alt">Cambiar de mapa</button>
+<button id="b-home" class="alt">Menú principal</button>
+<p id="lockmsg" role="status"></p></div></main>
 <main id="s-fin" class="scr"><h2>Se acabó el turno</h2><p class="res">Aguantaste hasta el turno <b id="f-round"></b></p><p class="sigue"><span class="tec">Haz clic</span><span class="man">Presiona <kbd class="bt" data-b="A">A</kbd></span> para ver tu resultado</p></main>
 <main id="s-over" class="scr dim"><h2 id="o-mapa">Te quedaste en el ingenio</h2><p class="res">Aguantaste hasta el turno <b id="o-round"></b></p><dl><div><dt>Bajas</dt><dd id="o-kills"></dd></div><div><dt>A la cabeza</dt><dd id="o-heads"></dd></div><div><dt>Dinero ganado</dt><dd id="o-money"></dd></div></dl><p id="o-best"></p><div class="fila"><button id="b-again">Otro turno</button><button id="b-salir2" class="alt">Cambiar de mapa</button></div></main>
-<dialog id="creditos"><header><h2>Créditos</h2><button id="b-cerrar" class="alt">Cerrar</button></header><p>Estos recursos libres hacen posible el juego. Los modelos se adaptaron: menos polígonos, texturas más chicas y otro esqueleto en los zombies.</p><div id="c-lista"></div></dialog>
-<dialog id="ayuda"><header><h2>Control de Xbox</h2><button id="b-cerrar2" class="alt">Cerrar</button></header><p id="m-estado" role="status"></p><p id="m-prueba"></p>
-<h3>Cómo conectarlo a una Mac</h3><ol><li>Enciende el control con el botón Xbox, el redondo del centro.</li><li>Mantén presionado unos 3 segundos el botón de conexión: es chiquito y redondo, y está en la orilla de arriba, entre LB y RB. El botón Xbox empieza a parpadear rápido.</li><li>En la Mac abre el menú Apple, Configuración del Sistema, Bluetooth. Cuando aparezca «Xbox Wireless Controller», haz clic en Conectar.</li><li>Regresa al juego y presiona cualquier botón del control. El navegador no lo ve hasta que presionas uno.</li></ol>
-<p>¿No aparece o no conecta? En esa misma pantalla de Bluetooth elige «Olvidar este dispositivo» y repite los pasos. En Windows se hace en Configuración, Bluetooth y dispositivos.</p><p>Sirven los de Xbox One con Bluetooth, Series X, Series S y Elite Series 2.</p>
-<h3>Botones</h3><div class="keys" data-botones></div></dialog>
+<dialog id="panel" aria-labelledby="panel-title">
+<header><h2 id="panel-title"></h2><button class="alt" data-back>Volver</button></header>
+<div class="tab-bar"><span class="tab-bump" data-shoulder="-1" aria-hidden="true"></span><div role="tablist" aria-label="Categorías"></div><span class="tab-bump" data-shoulder="1" aria-hidden="true"></span></div>
+<section id="general" data-title="General"></section>
+<section id="audio" data-title="Audio"></section>
+<section id="graphics" data-title="Gráficos"></section>
+<section id="pc" data-title="Teclado y ratón"><div class="bindings"><p><kbd>W A S D</kbd>moverte</p><p><kbd>Shift izq.</kbd>correr</p><p><kbd>C</kbd>deslizarte (corriendo)</p><p><kbd>Espacio</kbd>saltar</p><p><kbd>Ratón</kbd>mirar</p><p><kbd>Clic izq.</kbd>disparar</p><p><kbd>Clic der.</kbd>apuntar</p><p><kbd>R</kbd>recargar</p><p><kbd>F</kbd>comprar, abrir, reparar</p><p><kbd>V</kbd>cuchillo</p><p><kbd>G</kbd>dinamita</p><p><kbd>Q / rueda</kbd>cambiar arma</p><p><kbd>1 / 2</kbd>elegir arma</p><p><kbd>L</kbd>linterna</p><p><kbd>Esc</kbd>pausa y ajustes</p></div></section>
+<section id="pad" data-title="Mando Xbox">
+<div class="diagram">
+<div class="bindings xbox-actions"></div>
+<div class="device"><div id="xbox" data-color="black" role="img" aria-label="Mando Xbox en vivo"></div></div>
+</div>
+<div class="menu-nav" aria-label="Navegación de menú"><span class="menu-nav-title">Navegación de menú</span><div class="menu-nav-items" id="menu-nav-items"></div></div>
+<div class="connection"><span id="m-estado" role="status"></span><button class="liga" id="pad-reset">Restablecer botones</button><button class="liga" id="pad-test" aria-pressed="false">Probar mando</button><button class="liga" id="connect">Cómo conectar</button></div>
+</section>
+<section id="touch" data-title="Táctil">
+<h3>Navegación táctil</h3><p>Toca para seleccionar, arrastra las barras para ajustar valores y desliza para desplazarte.</p>
+<p>Para jugar necesitas un teclado y ratón o un mando compatible. Puedes vincularlo en la pestaña Mando Xbox.</p></section>
+</dialog>
+<dialog id="confirm" aria-labelledby="question"><h2 id="question"></h2><p id="confirm-note">Perderás el progreso de este turno.</p>
+<div class="fila"><button data-back autofocus>Cancelar</button><button class="danger" id="accept">Confirmar</button></div></dialog>
+<dialog id="conflict" aria-labelledby="conflict-title">
+<h2 id="conflict-title">Conflicto de botones</h2>
+<div class="conflict-visual">
+<div class="conflict-slot"><span class="conflict-glyph" id="cf-old-icon"></span><span class="conflict-action" id="cf-old"></span></div>
+<span class="conflict-arrow" aria-hidden="true">→</span>
+<div class="conflict-slot next"><span class="conflict-glyph" id="cf-new-icon"></span><span class="conflict-action" id="cf-new"></span></div>
+</div>
+<p class="conflict-warn" id="cf-warn"></p>
+<div class="conflict-actions">
+<button id="cf-swap" class="alt">Intercambiar botones</button>
+<button id="cf-replace" class="alt">Reemplazar botón</button>
+<button id="cf-cancel" class="alt" data-back>Cancelar</button>
+</div>
+</dialog>
+<dialog id="creditos"><header><h2>Créditos</h2><button id="b-cerrar" class="alt">Cerrar</button></header><p>Estos recursos libres hacen posible el juego. Los modelos se adaptaron: menos polígonos, texturas más chicas y otro esqueleto en los zombies.</p><h3>Visualización del mando Xbox</h3><p>Adaptación de e7d/gamepad-viewer · github.com/e7d/gamepad-viewer</p><pre id="mit"></pre><div id="c-lista"></div></dialog>
+<dialog id="ayuda"><header><h2>Conectar mando</h2><button class="alt" data-back>Volver</button></header>
+<p>Conecta el mando por USB o vincúlalo por Bluetooth.</p>
+<h3>Bluetooth</h3><ol><li>Enciende el mando con el botón Xbox.</li><li>Mantén presionado el botón de conexión entre LB y RB hasta que el botón Xbox parpadee.</li>
+<li>En Windows, abre Configuración → Bluetooth y dispositivos. En Mac, abre Configuración del Sistema → Bluetooth. Selecciona «Xbox Wireless Controller».</li>
+<li>Vuelve al juego y pulsa un botón para que el navegador detecte el mando.</li></ol>
+<p>Si no se conecta, olvida el dispositivo y repite los pasos. Los mandos Xbox One con Bluetooth, Series X, Series S y Elite Series 2 son compatibles.</p></dialog>
 <script type="module" src="/src/main.js"></script></body></html>
