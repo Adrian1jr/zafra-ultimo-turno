@@ -99,7 +99,7 @@ export function monta({ G, snd, ui, seguir, mando }) {
     el('p', { className: 'nota', textContent: 'Si usas algo de aquí, ese turno no cuenta para tu récord. Los trucos se quedan puestos hasta que los quites o cierres la pestaña.' })); pinta();
   }
   // ---- entradas al menú ----
-  addEventListener('keydown', e => { if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; const d = document.body.dataset.ui; if (e.code === 'KeyM') { if (d === 'dev') cierra(); else if (d === 'play' || d === 'pause') abre(); } else if (e.code === 'Escape' && d === 'dev') pausa(); });
-  $('b-salir').after(el('button', { type: 'button', className: 'alt', textContent: 'Menú de dev', onclick: abre })); document.querySelector('.keys').append(el('p', {}, el('kbd', { textContent: 'M' }), 'menú de dev')); aplica();
-  mando.lista([['Vista', 'menú de dev']]); mando.dev = () => { const d = document.body.dataset.ui; if (d === 'dev') cierra(); else if (d === 'play' || d === 'pause') abre(); };
+  addEventListener('keydown', e => { if (document.querySelector('dialog[open]') || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; const d = document.body.dataset.ui; if (e.code === 'KeyM') { if (d === 'dev') cierra(); else if (d === 'play' || d === 'pause') abre(); } else if (e.code === 'Escape' && d === 'dev') pausa(); });
+  $('b-home').after(el('button', { type: 'button', className: 'alt dev-link', textContent: 'Menú de dev', onclick: abre })); document.querySelector('#pc .bindings').append(el('p', {}, el('kbd', { textContent: 'M' }), 'menú de dev')); aplica();
+  mando.dev = () => { const d = document.body.dataset.ui; if (d === 'dev') cierra(); else if (d === 'play' || d === 'pause') abre(); };
 }
