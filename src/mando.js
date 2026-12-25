@@ -1,7 +1,7 @@
 // Control de Xbox: el navegador lo lee directo (Gamepad API), sin instalar nada. En cada cuadro se revisan botones y palancas y se convierten en lo mismo que hacen el teclado y el ratón.
 // Sirve cualquiera que el navegador reconozca con el acomodo estándar: Xbox One con Bluetooth, Series X y S, Elite 2 y también los de PlayStation.
 import { rayBoxes } from './nav.js';
-import { A, B, X, Y, LB, RB, LT, RT, VISTA, MENU, L3, R3, ARRIBA, ABAJO, IZQ, DER } from './xbox/bindings.js';
+import { VISTA, MENU, LT, RT, DEFAULT_MAP, MENU_BINDINGS } from './xbox/bindings.js';
 import { t } from './i18n.js';
 const $ = id => document.getElementById(id), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), giro = a => Math.atan2(Math.sin(a), Math.cos(a));
 // Pantallas: dónde buscar los botones, cuál queda marcado al entrar (también lo presiona ☰) y cuál es «regresar» (B)
@@ -11,7 +11,7 @@ const QUIETA = { x: 0, y: 0, m: 0 }, palanca = (x = 0, y = 0, muerta = .15) => {
 export class Mando {
   // o = lo que resuelve el resto del juego: pausa(), salta(), dice(texto, segundos), suena() y conecta()
   constructor(G, o) {
-    Object.assign(this, { G, o, gp: null, activo: false, antes: [], sens: 1, invierte: false, conAyuda: true, conVibra: true, jugando: false, corre: false, mira: false, tX: null, toque: false, rapido: 0, iman: null, ult: null, pant: '', cambio: 0, entra: false, espera: false, rep: null, vT: 0, vK: 0, fuera: false, vela: false, wl: null, dev: null }); G.alTemblar = k => this.vibra(k);
+    Object.assign(this, { G, o, gp: null, activo: false, antes: [], sens: 1, invierte: false, conAyuda: true, conVibra: true, padMap: { ...DEFAULT_MAP }, remapping: null, onRemap: null, jugando: false, corre: false, mira: false, tX: null, toque: false, rapido: 0, iman: null, ult: null, pant: '', cambio: 0, entra: false, espera: false, rep: null, vT: 0, vK: 0, fuera: false, vela: false, wl: null, dev: null }); G.alTemblar = k => this.vibra(k);
     // Manda lo último que se usó: con teclado o ratón, los letreros regresan a sus teclas
     const otro = () => this.usa(false); addEventListener('pointerdown', otro, true); addEventListener('keydown', otro, true); addEventListener('mousemove', e => { if (Math.abs(e.movementX) + Math.abs(e.movementY) > 3 && (G.state !== 'play' || document.pointerLockElement)) otro(); });
     this.pinta();
@@ -31,58 +31,48 @@ export class Mando {
   pierde() { if (this.activo && this.G.state === 'play') this.o.pausa(); this.suelta(); this.gp = null; this.antes = []; this.velar(false); this.usa(false); this.pinta(); this.o.conecta(); this.o.dice(t('Se desconectó el control. Enciéndelo y presiona un botón, o sigue con teclado y ratón.'), 5); }
   // ---- cada cuadro ----
   lee(t, dt) {
-    const G = this.G, g = this.elige(); this.visualiza?.(g?.mapping === 'standard' ? g : null); G.eje.x = G.eje.y = 0; G.eje.corre = false; if (!g) { this.inicioStart = null; if (this.gp) this.pierde(); return; }
+    const G = this.G, g = this.elige(); this.visualiza?.(g?.mapping === 'standard' ? g : null); G.eje.x = G.eje.y = 0; G.eje.corre = false; if (!g) { if (this.gp) this.pierde(); return; }
     // El primer botón sólo presenta el control: el navegador no lo enseña hasta que presionas uno
-    const nuevo = g.index !== this.gp?.index, v0 = this.antes, P = g.buttons.map((b, i) => i === LT || i === RT ? b.value > (v0[i] ? .2 : .35) : b.pressed), v = nuevo ? P : v0; this.gp = g; this.antes = P; if (nuevo) { this.inicioStart = null; this.llega(P.some(Boolean)); } if (g.mapping !== 'standard') return;
+    const nuevo = g.index !== this.gp?.index, v0 = this.antes, P = g.buttons.map((b, i) => i === LT || i === RT ? b.value > (v0[i] ? .2 : .35) : b.pressed), v = nuevo ? P : v0; this.gp = g; this.antes = P; if (nuevo) this.llega(P.some(Boolean)); if (g.mapping !== 'standard') return;
+    if (this.remapping) {
+      const pressed = P.findIndex((p, i) => p && !v[i]);
+      if (pressed >= 0) {
+        const action = this.remapping;
+        this.remapping = null;
+        this.espera = true;
+        if (pressed === MENU || pressed === VISTA) this.onRemap?.(null, -1);
+        else this.onRemap?.(action, pressed);
+      }
+      return;
+    }
     if (this.probando) {
-      this.inicioStart = null;
-      if (!P[B] && v[B]) $('pad-test').click();
+      if (!P[MENU_BINDINGS.back] && v[MENU_BINDINGS.back]) $('pad-test').click();
       return;
     }
     const baja = i => P[i] && !v[i], sube = i => !P[i] && v[i], alguno = P.some((p, i) => p && !v[i]);
     // Sólo hace caso si el juego está al frente: así no responde mientras usas el control en otra ventana
-    if (!document.hasFocus()) { this.inicioStart = null; if (alguno) { this.fuera = true; this.o.dice(t('Haz clic en el juego para usar tu control')); } return; } if (this.fuera) { this.fuera = false; this.o.dice(''); }
+    if (!document.hasFocus()) { if (alguno) { this.fuera = true; this.o.dice(t('Haz clic en el juego para usar tu control')); } return; } if (this.fuera) { this.fuera = false; this.o.dice(''); }
     let iz = palanca(g.axes[0], g.axes[1], this.deadL), de = palanca(g.axes[2], g.axes[3], this.deadR); const estaba = this.activo; if (alguno) this.o.suena(); if (alguno || iz.m > .3 || de.m > .3) this.usa(true); else if (!estaba) iz = de = QUIETA; // una palanca floja no estorba a quien juega con teclado
     const u = document.body.dataset.ui; if (u !== this.pant) { this.pant = u; this.cambio = t; this.entra = this.espera = true; } this.velar(this.activo && G.state === 'play');
-    const inicioDev = this.dev && this.gestionaStart(t, u, P[MENU], baja(MENU));
-    const pulsado = i => (i !== MENU || !inicioDev) && baja(i);
-    if (u !== document.body.dataset.ui) return;
-    if (G.state === 'play') this.juega(P, pulsado, sube, iz, de, dt); else { if (this.jugando) this.suelta(); if (this.activo) this.menus(P, pulsado, iz, de, t, dt, estaba); }
-  }
-  gestionaStart(t, pantalla, presionado, nuevo) {
-    if (!['play', 'pause'].includes(pantalla) || document.querySelector('dialog[open]')) {
-      this.inicioStart = null;
-      return false;
-    }
-    if (nuevo) {
-      this.inicioStart = { t, desdePausa: pantalla === 'pause' };
-      if (pantalla === 'play') this.o.pausa();
-    }
-    const inicio = this.inicioStart;
-    if (!inicio) return false;
-    if (presionado && t - inicio.t < 2000) return true;
-    this.inicioStart = null;
-    if (presionado) this.dev();
-    else if (inicio.desdePausa && pantalla === 'pause') $('b-resume').click();
-    return true;
+    if (G.state === 'play' && !document.querySelector('dialog[open]')) this.juega(P, baja, sube, iz, de, dt); else { if (this.jugando) this.suelta(); if (this.activo) this.menus(P, baja, iz, de, t, dt, estaba); }
   }
   suelta() { const m = this.G.mouse; m.gx = m.gy = 0; if (this.mira) m.r = false; Object.assign(this, { jugando: false, corre: false, mira: false, tX: null, toque: false, rapido: 0, iman: null, ult: null }); if (this.G.state === 'pause') this.calla(); }
   // ---- en la partida ----
   juega(P, baja, sube, iz, de, dt) {
-    const G = this.G, m = G.mouse, k = G.keys, p = G.player, w = G.st, ads = G.arms.ads, usable = G.target?.act; this.jugando = true;
+    const G = this.G, m = G.mouse, k = G.keys, p = G.player, w = G.st, ads = G.arms.ads, usable = G.target?.act, b = this.padMap; this.jugando = true;
     // Correr dura mientras empujes hacia adelante y no apuntes, dispares ni te canses
-    if (P[L3]) this.corre = true; if (iz.y > -.45 || P[LT] || P[RT] || p.tired || p.down) this.corre = false; G.eje.x = iz.x; G.eje.y = iz.y; G.eje.corre = this.corre;
-    if (baja(RT)) { m.l = true; m.held = false; } if (sube(RT)) m.l = false; if (P[LT]) m.r = this.mira = true; else if (this.mira) m.r = this.mira = false; if (baja(LT) && this.conAyuda && !p.down) { const c = this.blanco(.2, .2, 26); this.iman = c && { z: c.z, t: .22 }; }
+    if (P[b.sprint]) this.corre = true; if (iz.y > -.45 || P[b.aim] || P[b.fire] || p.tired || p.down) this.corre = false; G.eje.x = iz.x; G.eje.y = iz.y; G.eje.corre = this.corre;
+    if (baja(b.fire)) { m.l = true; m.held = false; } if (sube(b.fire)) m.l = false; if (P[b.aim]) m.r = this.mira = true; else if (this.mira) m.r = this.mira = false; if (baja(b.aim) && this.conAyuda && !p.down) { const c = this.blanco(.2, .2, 26); this.iman = c && { z: c.z, t: .22 }; }
     // Mirar: fino al centro, rápido en la orilla y todavía más si la dejas hasta el tope. Al apuntar se vuelve más lento
     let f = w.scope && ads > .8 ? w.scope / 74 * .85 : 1 - ads * .45; const c = this.conAyuda && !p.down && (de.m || iz.m) ? this.blanco(.012, .012, 30) : null;
     // Ayuda para apuntar, como en consola: la mira se frena sobre un zombie y lo acompaña un poco si se mueve
     if (c) { f *= .55 + .45 * c.s; const g = this.ult?.z === c.z ? giro(c.r - this.ult.r) : 0; if (Math.abs(g) < .1) m.gx -= g * .4 * (1 - c.s); } this.ult = c;
     this.rapido = de.m > .97 ? Math.min(1, this.rapido + dt / .4) : 0; const e = de.m ** .6 * this.sens * f * dt; m.gx += de.x * e * (3.3 + 1.6 * this.rapido * (1 - ads)); m.gy += de.y * e * 2.1 * (this.invierte ? -1 : 1);
     // Al presionar LT la mira se acomoda sola en el pecho del zombie que ya tenías casi en la mira
-    const i = this.iman; if (i) { i.t -= dt; if (i.t <= 0 || !P[LT] || i.z.state === 'muere' || de.m > .6) this.iman = null; else { const n = this.hacia(i.z), q = 1 - Math.exp(-dt * 20); m.gx -= n.ex * q; m.gy -= n.ey * q; } }
-    if (baja(A)) k.Space = true; if (sube(A)) k.Space = false; if (baja(B)) G.key('KeyC'); if (baja(R3)) G.key('KeyV'); if (baja(Y)) G.key('KeyQ'); if (baja(LB) || baja(RB)) G.key('KeyG'); if (baja(ARRIBA)) G.key('KeyL');
+    const i = this.iman; if (i) { i.t -= dt; if (i.t <= 0 || !P[b.aim] || i.z.state === 'muere' || de.m > .6) this.iman = null; else { const n = this.hacia(i.z), q = 1 - Math.exp(-dt * 20); m.gx -= n.ex * q; m.gy -= n.ey * q; } }
+    if (baja(b.jump)) k.Space = true; if (sube(b.jump)) k.Space = false; if (baja(b.slide)) G.key('KeyC'); if (baja(b.knife)) G.key('KeyV'); if (baja(b.swap)) G.key('KeyQ'); if (baja(b.nade) || baja(b.nade2)) G.key('KeyG'); if (baja(b.light)) G.key('KeyL');
     // X: un toque recarga. Si lo mantienes frente a algo, lo compra, lo abre o lo repara
-    if (baja(X)) { this.tX = 0; this.toque = !!usable; if (!usable) G.key('KeyR'); } if (P[X] && this.tX !== null) { this.tX += dt; if (this.tX > .2 && usable) { k.KeyF = true; this.toque = false; } } if (sube(X)) { if (this.toque) G.key('KeyR'); this.tX = null; this.toque = k.KeyF = false; }
+    if (baja(b.reload)) { this.tX = 0; this.toque = !!usable; if (!usable) G.key('KeyR'); } if (P[b.reload] && this.tX !== null) { this.tX += dt; if (this.tX > .2 && usable) { k.KeyF = true; this.toque = false; } } if (sube(b.reload)) { if (this.toque) G.key('KeyR'); this.tX = null; this.toque = k.KeyF = false; }
     if (baja(MENU)) this.o.pausa(); else if (baja(VISTA)) this.dev?.();
   }
   // Cuánto falta girar para apuntarle al pecho a un zombie
@@ -100,7 +90,8 @@ export class Mando {
   async velar(si) { if (si === this.vela) return; this.vela = si; try { if (!si) { const w = this.wl; this.wl = null; await w?.release(); return; } const w = await navigator.wakeLock?.request('screen'); if (this.vela && !this.wl) this.wl = w; else await w?.release(); } catch {} }
   // ---- menús: cruceta o palanca izquierda para moverte, A elige, B regresa ----
   menus(P, baja, iz, de, t, dt, estaba) {
-    const u = this.pant; if (u === 'fin') { if (baja(A) || baja(B) || baja(X) || baja(MENU)) this.o.salta(); return; }
+    const M = MENU_BINDINGS;
+    const u = this.pant; if (u === 'fin') { if (baja(M.confirm) || baja(M.back) || baja(MENU)) this.o.salta(); return; }
     const D = document.activeElement.closest('dialog[open]') || document.querySelector('dialog[open]'), q = PANT[u], S = D || (q && $(q[0])); if (!S) return; if (de.m) S.scrollTop += de.y * 1100 * dt;
     if (!D && (this.entra || !S.contains(document.activeElement))) {
       this.entra = false;
@@ -108,16 +99,16 @@ export class Mando {
       else this.enfoca(S, q[1]);
       this.inicial = null;
     }
-    const lado = Math.abs(iz.x) > Math.abs(iz.y), dy = P[ABAJO] || (!lado && iz.y > .55) ? 1 : P[ARRIBA] || (!lado && iz.y < -.55) ? -1 : 0, dx = dy ? 0 : P[DER] || (lado && iz.x > .55) ? 1 : P[IZQ] || (lado && iz.x < -.55) ? -1 : 0, d = dx + dy * 2; if (!d) { this.rep = null; this.espera = false; }
+    const lado = Math.abs(iz.x) > Math.abs(iz.y), dy = P[M.down] || (!lado && iz.y > .55) ? 1 : P[M.up] || (!lado && iz.y < -.55) ? -1 : 0, dx = dy ? 0 : P[M.right] || (lado && iz.x > .55) ? 1 : P[M.left] || (lado && iz.x < -.55) ? -1 : 0, d = dx + dy * 2; if (!d) { this.rep = null; this.espera = false; }
     // Al cambiar de pantalla espera un momento, y la palanca tiene que regresar al centro: así lo que ya venías apretando no elige ni mueve nada
     if (!estaba && !D) this.espera = true; if ((!estaba && !D) || t - this.cambio < (u === 'over' ? 900 : 250)) return; const e = document.activeElement, campo = /^(INPUT|SELECT)$/.test(e.tagName);
     if (D) {
       this.entra = false;
-      if (baja(B) || baja(MENU) || baja(VISTA)) { D.close(); this.espera = true; return; }
-      if (D.id === 'panel' && (baja(LB) || baja(RB))) { this.navega(D,0,0,baja(RB) ? 1 : -1); return; }
-      if (baja(A)) { if (campo) this.navega(D,0,1); else e.click(); return; }
+      if (baja(M.back) || baja(MENU) || baja(VISTA)) { D.close(); this.espera = true; return; }
+      if (D.id === 'panel' && (baja(M.prevTab) || baja(M.nextTab))) { this.navega(D,0,0,baja(M.nextTab) ? 1 : -1); return; }
+      if (baja(M.confirm)) { if (campo) this.navega(D,0,1); else e.click(); return; }
     }
-    if (!D && baja(A)) { if (campo) { const L = this.opciones(S); L[L.indexOf(e) + 1]?.focus(); } else e.click(); return; } if (baja(B) && q[2]) { S.querySelector(q[2])?.click(); return; } if (baja(MENU)) { S.querySelector(q[1])?.click(); return; } if (baja(VISTA) && this.dev) { this.dev(); return; }
+    if (!D && baja(M.confirm)) { if (campo) { const L = this.opciones(S); L[L.indexOf(e) + 1]?.focus(); } else e.click(); return; } if (baja(M.back) && q[2]) { S.querySelector(q[2])?.click(); return; } if (baja(MENU)) { S.querySelector(q[1])?.click(); return; } if (baja(VISTA) && this.dev) { this.dev(); return; }
     if (!d || this.espera) return; if (this.rep?.d === d) { if ((this.rep.t -= dt) > 0) return; this.rep.t = campo && dx ? .05 : .13; } else this.rep = { d, t: .4 }; if (D) this.navega(D,dx,dy); else if (campo && dx) this.ajusta(e, dx); else this.mueve(S, e, dx, dy);
   }
   opciones(S) { return [...S.querySelectorAll('button, input, select')].filter(e => !e.disabled && e.getClientRects().length); }

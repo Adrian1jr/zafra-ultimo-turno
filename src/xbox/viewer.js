@@ -4,14 +4,14 @@ import { callouts } from './callouts.js';
 import { L3, LS_MOVE, RS_MOVE, LT, RT } from './bindings.js';
 
 // Adaptado de e7d/gamepad-viewer 5635529 (MIT). Mando.lee entrega la misma muestra que usa el juego.
-export function visor(root) {
+export function visor(root, onSelect = null) {
   root.innerHTML = markup;
-  const highlight = callouts(root.closest('.diagram'));
+  const highlight = callouts(root.closest('.diagram'), onSelect);
   const parts = [...root.querySelectorAll('[data-button]')];
   new ResizeObserver(([entry]) => {
     root.style.transform = 'scale(' + entry.contentRect.width / 750 + ')';
   }).observe(root.parentElement);
-  return pad => {
+  const draw = pad => {
     for (const part of parts) {
       const index = +part.dataset.button;
       const button = pad?.buttons[index];
@@ -34,4 +34,7 @@ export function visor(root) {
       highlight(index, active);
     }
   };
+  draw.refresh = highlight.refresh;
+  draw.setListening = highlight.setListening;
+  return draw;
 }

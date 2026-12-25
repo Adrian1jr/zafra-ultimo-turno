@@ -68,7 +68,7 @@ En el menú principal o en pausa, abre «Controles» → «Mando Xbox» para aju
 
 ## Menú de dev
 
-Con `npm run dev`, la tecla M abre el menú de dev durante la partida o en la pausa. Tiene dinero infinito, balas infinitas, invencible, armas, turnos, zombies, la caja (con el arma o el oso que elijas), ventanas, el final, velocidad del juego, botones para ir a cualquier lugar y barras para subir o bajar el retroceso, el movimiento del arma y la barrida. Con el control se abre con el botón Vista o manteniendo presionado Menú (Start) durante dos segundos, y puede enseñar en vivo qué botones y palancas recibe el juego. «Copiar reporte» copia al portapapeles el estado de la partida y los errores.
+Con `npm run dev`, la tecla M abre el menú de dev durante la partida o en la pausa. Tiene dinero infinito, balas infinitas, invencible, armas, turnos, zombies, la caja (con el arma o el oso que elijas), ventanas, el final, velocidad del juego, botones para ir a cualquier lugar y barras para subir o bajar el retroceso, el movimiento del arma y la barrida. Con el control se abre con el botón Vista, y puede enseñar en vivo qué botones y palancas recibe el juego. «Copiar reporte» copia al portapapeles el estado de la partida y los errores.
 
 El menú no entra en `npm run build`. Una partida donde lo usaste no guarda récord. Está en `src/dev.js`.
 

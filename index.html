@@ -34,14 +34,29 @@
 <div class="bindings xbox-actions"></div>
 <div class="device"><div id="xbox" data-color="black" role="img" aria-label="Mando Xbox en vivo"></div></div>
 </div>
-<div class="connection"><span id="m-estado" role="status"></span><button class="liga" id="pad-test" aria-pressed="false">Probar mando</button><button class="liga" id="connect">Cómo conectar</button></div>
+<div class="menu-nav" aria-label="Navegación de menú"><span class="menu-nav-title">Navegación de menú</span><div class="menu-nav-items" id="menu-nav-items"></div></div>
+<div class="connection"><span id="m-estado" role="status"></span><button class="liga" id="pad-reset">Restablecer botones</button><button class="liga" id="pad-test" aria-pressed="false">Probar mando</button><button class="liga" id="connect">Cómo conectar</button></div>
 </section>
 <section id="touch" data-title="Táctil">
 <h3>Navegación táctil</h3><p>Toca para seleccionar, arrastra las barras para ajustar valores y desliza para desplazarte.</p>
 <p>Para jugar necesitas un teclado y ratón o un mando compatible. Puedes vincularlo en la pestaña Mando Xbox.</p></section>
 </dialog>
-<dialog id="confirm" aria-labelledby="question"><h2 id="question"></h2><p>Perderás el progreso de este turno.</p>
+<dialog id="confirm" aria-labelledby="question"><h2 id="question"></h2><p id="confirm-note">Perderás el progreso de este turno.</p>
 <div class="fila"><button data-back autofocus>Cancelar</button><button class="danger" id="accept">Confirmar</button></div></dialog>
+<dialog id="conflict" aria-labelledby="conflict-title">
+<h2 id="conflict-title">Conflicto de botones</h2>
+<div class="conflict-visual">
+<div class="conflict-slot"><span class="conflict-glyph" id="cf-old-icon"></span><span class="conflict-action" id="cf-old"></span></div>
+<span class="conflict-arrow" aria-hidden="true">→</span>
+<div class="conflict-slot next"><span class="conflict-glyph" id="cf-new-icon"></span><span class="conflict-action" id="cf-new"></span></div>
+</div>
+<p class="conflict-warn" id="cf-warn"></p>
+<div class="conflict-actions">
+<button id="cf-swap" class="alt">Intercambiar botones</button>
+<button id="cf-replace" class="alt">Reemplazar botón</button>
+<button id="cf-cancel" class="alt" data-back>Cancelar</button>
+</div>
+</dialog>
 <dialog id="creditos"><header><h2>Créditos</h2><button id="b-cerrar" class="alt">Cerrar</button></header><p>Estos recursos libres hacen posible el juego. Los modelos se adaptaron: menos polígonos, texturas más chicas y otro esqueleto en los zombies.</p><h3>Visualización del mando Xbox</h3><p>Adaptación de e7d/gamepad-viewer · github.com/e7d/gamepad-viewer</p><pre id="mit"></pre><div id="c-lista"></div></dialog>
 <dialog id="ayuda"><header><h2>Conectar mando</h2><button class="alt" data-back>Volver</button></header>
 <p>Conecta el mando por USB o vincúlalo por Bluetooth.</p>

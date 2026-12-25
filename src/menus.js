@@ -1,5 +1,6 @@
 import { visor } from './xbox/viewer.js';
 import { renderIcon } from './xbox/callouts.js';
+import { ACTION_LABELS, BTN_ICON, MENU_BINDINGS, assignButton, findConflict, getPadMap } from './xbox/bindings.js';
 import { setLang, t, translateTree } from './i18n.js';
 import license from './xbox/LICENSE.txt?raw';
 
@@ -72,9 +73,97 @@ function setting([key,label,min,max,step,format], opt, apply) {
 
 export function menus({opt,apply,mando,snd}) {
   const panel = $('panel'), tabs = panel.querySelector('[role=tablist]');
-  const draw = visor($('xbox'));
+  const draw = visor($('xbox'), action => startRemap(action));
+  const resetPad = $('pad-reset');
+  function updateReset() {
+    resetPad.hidden = !opt.padMap;
+  }
+  function stopRemap() {
+    mando.remapping = null;
+    draw.setListening(null);
+  }
+  function startRemap(action) {
+    if (mando.remapping === action) {
+      stopRemap();
+      return;
+    }
+    testing(false);
+    mando.remapping = action;
+    draw.setListening(action);
+  }
+  function applyRemap(action, btn, mode = 'replace') {
+    opt.padMap = assignButton(getPadMap(opt.padMap), action, btn, mode);
+    apply('padMap');
+    draw.refresh(opt.padMap, null);
+    updateReset();
+    if (opt.clicks && snd.ctx?.state === 'running') snd.play('clic', null, { v: .22 });
+    panel.querySelector(`[data-action="${action}"]`)?.focus();
+  }
+  function openConflict(action, conflict, btn) {
+    const current = getPadMap(opt.padMap);
+    const oldName = t(ACTION_LABELS[conflict] || conflict);
+    const newName = t(ACTION_LABELS[action] || action);
+    const canSwap = current[action] != null;
+    const dialog = $('conflict');
+    const swapBtn = $('cf-swap'), replaceBtn = $('cf-replace');
+
+    $('cf-old-icon').replaceChildren(renderIcon(BTN_ICON[btn]));
+    $('cf-old').textContent = oldName;
+    $('cf-new-icon').replaceChildren(renderIcon(BTN_ICON[btn]));
+    $('cf-new').textContent = newName;
+    $('cf-warn').textContent = t(`«${oldName}» quedará sin asignar.`);
+
+    swapBtn.disabled = !canSwap;
+    replaceBtn.disabled = false;
+    swapBtn.onclick = () => { dialog.close(); applyRemap(action, btn, 'swap'); };
+    replaceBtn.onclick = () => { dialog.close(); applyRemap(action, btn, 'replace'); };
+    dialog.showModal();
+    (canSwap ? swapBtn : replaceBtn).focus();
+  }
+  mando.onRemap = (action, btn) => {
+    if (action && btn >= 0) {
+      const current = getPadMap(opt.padMap);
+      const conflict = findConflict(current, action, btn);
+      if (conflict) {
+        draw.setListening(null);
+        openConflict(action, conflict, btn);
+      } else {
+        applyRemap(action, btn);
+      }
+    } else {
+      draw.setListening(null);
+    }
+  };
+  resetPad.onclick = () => {
+    stopRemap();
+    opt.padMap = null;
+    apply('padMap');
+    draw.refresh(null, null);
+    updateReset();
+  };
+  draw.refresh(opt.padMap, null);
+  updateReset();
+  function buildMenuNav() {
+    const box = $('menu-nav-items');
+    if (!box) return;
+    box.replaceChildren();
+    const items = [
+      [[BTN_ICON[MENU_BINDINGS.confirm]], 'Confirmar'],
+      [[BTN_ICON[MENU_BINDINGS.back]], 'Volver'],
+      [['dpad-up', 'stick-l'], 'Navegar'],
+      [[BTN_ICON[MENU_BINDINGS.prevTab], BTN_ICON[MENU_BINDINGS.nextTab]], 'Cambiar pestaña'],
+    ];
+    for (const [icons, label] of items) {
+      const span = document.createElement('span');
+      span.className = 'menu-nav-item';
+      for (const ic of icons) span.append(renderIcon(ic));
+      span.append(document.createTextNode(t(label)));
+      box.append(span);
+    }
+  }
+  buildMenuNav();
   panel.querySelectorAll('.tab-bump').forEach(el => {
-    el.append(renderIcon(+el.dataset.shoulder < 0 ? 'LB' : 'RB'));
+    el.append(renderIcon(+el.dataset.shoulder < 0 ? BTN_ICON[MENU_BINDINGS.prevTab] : BTN_ICON[MENU_BINDINGS.nextTab]));
   });
   $('mit').textContent = license;
   for (const [id,items] of Object.entries(options)) {
@@ -84,6 +173,7 @@ export function menus({opt,apply,mando,snd}) {
     $(id).append(group);
   }
   function select(id) {
+    stopRemap();
     testing(false);
     for (const tab of tabs.children) {
       const selected = tab.dataset.page === id;
@@ -126,8 +216,11 @@ export function menus({opt,apply,mando,snd}) {
   document.addEventListener('zafra:lang', () => {
     mando.pinta();
     test.textContent = t(mando.probando ? 'Suelta B para terminar' : 'Probar mando');
+    draw.refresh(opt.padMap, mando.remapping);
+    buildMenuNav();
+    updatePrompts();
   });
-  panel.addEventListener('close', () => testing(false));
+  panel.addEventListener('close', () => { stopRemap(); testing(false); });
   mando.visualiza = pad => {
     if (mando.probando && (!pad || $('pad').hidden)) {
       testing(false);
@@ -135,16 +228,33 @@ export function menus({opt,apply,mando,snd}) {
     }
     if (panel.open && !$('pad').hidden) draw(pad);
   };
-  const prompt = document.createElement('div');
-  prompt.className = 'prompts';
-  prompt.innerHTML = '<kbd class="bt" data-b="A">A</kbd> Confirmar <span><kbd class="bt" data-b="B">B</kbd> Volver</span>';
-  for (const el of document.querySelectorAll('#s-menu,#s-pause,dialog')) el.append(prompt.cloneNode(true));
+  function buildPrompt() {
+    const prompt = document.createElement('div');
+    prompt.className = 'prompts';
+    const confirmWrap = document.createElement('span');
+    confirmWrap.className = 'prompt-item';
+    confirmWrap.append(renderIcon(BTN_ICON[MENU_BINDINGS.confirm]), document.createTextNode(' ' + t('Confirmar')));
+    const backWrap = document.createElement('span');
+    backWrap.className = 'prompt-item prompt-back';
+    backWrap.append(renderIcon(BTN_ICON[MENU_BINDINGS.back]), document.createTextNode(' ' + t('Volver')));
+    prompt.append(confirmWrap, backWrap);
+    return prompt;
+  }
+  function updatePrompts() {
+    for (const el of document.querySelectorAll('#s-menu,#s-pause,dialog')) {
+      el.querySelector('.prompts')?.remove();
+      el.append(buildPrompt());
+    }
+  }
+  updatePrompts();
   // La misma navegación para teclado y mando. Los botones laterales cambian de categoría.
   mando.navega = (dialog,dx,dy,shoulder=0) => {
     const current = document.activeElement;
-    if (dialog === panel && (shoulder || (dx && current.dataset.page))) {
+    if (dialog === panel && shoulder) {
       const list = [...tabs.children], i = list.findIndex(t => !t.tabIndex);
-      select(list[(i+(shoulder || dx)+list.length)%list.length].dataset.page);
+      select(list[(i+shoulder+list.length)%list.length].dataset.page);
+    } else if (dialog === panel && current.dataset.page && dx) {
+      return;
     } else if (current.matches('input') && dx) mando.ajusta(current,dx);
     else if (dialog.id === 'creditos' || dialog.id === 'ayuda') dialog.scrollTop += dy*100;
     else {
@@ -161,7 +271,8 @@ export function menus({opt,apply,mando,snd}) {
     if (e.key === 'Escape') {
       e.preventDefault();
       if (!e.repeat) {
-        if (mando.probando) testing(false);
+        if (mando.remapping) stopRemap();
+        else if (mando.probando) testing(false);
         else if (dialog) dialog.close();
         else if (ui === 'pause') $('b-resume').click();
       }
@@ -189,6 +300,7 @@ export function menus({opt,apply,mando,snd}) {
   return (id,question,action) => {
     $(id).onclick = () => {
       $('question').textContent = t(question);
+      $('confirm-note').textContent = t('Perderás el progreso de este turno.');
       $('accept').onclick = () => { $('confirm').close(); action(); };
       $('confirm').showModal();
     };
