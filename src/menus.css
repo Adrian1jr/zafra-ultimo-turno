@@ -51,10 +51,10 @@ dialog h2{font-size:clamp(38px,6.4vh,64px)}
 #panel{width:min(1080px,96vw)}
 #panel:has(#tab-general){width:min(760px,96vw)}
 .tab-bar{display:flex;align-items:center;gap:10px;border-bottom:1px solid #dbc89c44;margin:14px 0}
-#panel [role=tablist]{display:flex;gap:8px;flex:1;min-width:0;margin:0;border-bottom:0}
+#panel [role=tablist]{display:flex;gap:8px;flex:0 1 auto;min-width:0;margin:0;border-bottom:0}
 .tab-bump{display:none;flex-shrink:0;opacity:.85}
-:is([data-mando],[data-pad]) .tab-bump{display:inline-grid;place-items:center}
-.tab-bump .pad-svg{width:28px;height:28px}
+#panel:has(#tab-pc) .tab-bump,:is([data-mando],[data-pad]) .tab-bump{display:inline-grid;place-items:center}
+.tab-bump .pad-svg{width:32px;height:32px}
 #panel [role=tab]{font:600 20px/1.1 var(--tx);padding:12px 18px;color:var(--cream);background:none}
 #panel [role=tab]:hover{background:#ffffff0d}
 #panel [aria-selected=true]{color:var(--amber);box-shadow:inset 0 -3px var(--amber);background:#e7a0380d}
@@ -89,10 +89,10 @@ dialog h2{font-size:clamp(38px,6.4vh,64px)}
 .xbox-group{display:flex;flex-direction:column}
 .xbox-column p{display:flex;align-items:center;justify-content:flex-start;min-height:31px;padding:2px 0;gap:10px;font-size:16.5px;line-height:1.18;border-bottom:1px solid #e2d8b31e;transition:color .08s,border-color .08s}
 .xbox-column.left p{flex-direction:row-reverse;text-align:right}
-.pad-slot{flex:0 0 32px;height:28px;display:inline-grid;place-items:center;color:var(--cream)}
+.pad-slot{flex:0 0 38px;height:32px;display:inline-grid;place-items:center;color:var(--cream)}
 .pad-slot.bt-icon{color:var(--b)}
 .pad-label{min-width:0}
-.pad-svg{width:27px;height:27px;display:block;overflow:visible;transition:filter .08s,color .08s}
+.pad-svg{width:33px;height:33px;display:block;overflow:visible;transition:filter .08s,color .08s}
 .dpad-icon .dpad-fill{fill:var(--amber)}
 .dpad-icon .dpad-outline{fill:none;stroke:#62706f;stroke-miterlimit:10;stroke-width:24px}
 .xbox-column p.active{color:var(--amber);border-bottom-color:#f0a52c66}

@@ -1,5 +1,6 @@
 import { visor } from './xbox/viewer.js';
 import { renderIcon } from './xbox/callouts.js';
+import { setLang, t, translateTree } from './i18n.js';
 import license from './xbox/LICENSE.txt?raw';
 
 
@@ -10,7 +11,7 @@ const percent = n => Math.round(n * 100) + '%';
 const sensitivity = n => n.toFixed(2).replace('.', ',') + '×';
 const options = {
   general: [
-    ['lang','Idioma',['Español']],
+    ['lang','Idioma',['Español','English']],
     ['fov','Campo de visión',60,100,1,n => n + '°'],
     ['shake','Sacudida de cámara',0,1,.05,percent],
   ],
@@ -41,15 +42,22 @@ function setting([key,label,min,max,step,format], opt, apply) {
   row.classList.toggle('choice', choices);
   function paint() {
     const n = +field.value;
-    out.value = choices ? min[n] : format(n);
+    out.value = choices ? t(min[n]) : format(n);
     field.setAttribute('aria-valuetext', out.value);
     field.style.setProperty('--fill', ((n-field.min)/(field.max-field.min || 1))*100+'%');
   }
   field.oninput = () => {
     opt[key] = values ? values[field.value] : +field.value;
+    if (key === 'lang') {
+      opt.lang = opt.lang === 1 ? 1 : 0;
+      setLang(opt.lang);
+      translateTree(document.body);
+      document.dispatchEvent(new CustomEvent('zafra:lang'));
+    }
     paint();
     apply(key);
   };
+  document.addEventListener('zafra:lang', paint);
   row.querySelectorAll('button').forEach((button,i) => {
     button.disabled = field.disabled;
     button.onclick = () => {
@@ -87,14 +95,14 @@ export function menus({opt,apply,mando,snd}) {
     panel.scrollTop = 0;
   }
   function open(screen) {
-    $('panel-title').textContent = screen === 'settings' ? 'Ajustes' : 'Controles';
+    $('panel-title').textContent = t(screen === 'settings' ? 'Ajustes' : 'Controles');
     tabs.replaceChildren();
     for (const section of panel.querySelectorAll('section')) section.hidden = true;
     for (const id of screens[screen]) {
       const tab = document.createElement('button');
       tab.id = 'tab-' + id;
       tab.dataset.page = id;
-      tab.textContent = $(id).dataset.title;
+      tab.textContent = t($(id).dataset.title);
       tab.setAttribute('role','tab');
       tab.setAttribute('aria-controls',id);
       $(id).setAttribute('role','tabpanel');
@@ -115,6 +123,10 @@ export function menus({opt,apply,mando,snd}) {
     test.textContent = on ? 'Suelta B para terminar' : 'Probar mando';
   }
   test.onclick = () => testing(!mando.probando);
+  document.addEventListener('zafra:lang', () => {
+    mando.pinta();
+    test.textContent = t(mando.probando ? 'Suelta B para terminar' : 'Probar mando');
+  });
   panel.addEventListener('close', () => testing(false));
   mando.visualiza = pad => {
     if (mando.probando && (!pad || $('pad').hidden)) {
@@ -176,7 +188,7 @@ export function menus({opt,apply,mando,snd}) {
   document.addEventListener('click',tick,true);
   return (id,question,action) => {
     $(id).onclick = () => {
-      $('question').textContent = question;
+      $('question').textContent = t(question);
       $('accept').onclick = () => { $('confirm').close(); action(); };
       $('confirm').showModal();
     };

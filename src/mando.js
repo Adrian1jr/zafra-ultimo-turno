@@ -2,6 +2,7 @@
 // Sirve cualquiera que el navegador reconozca con el acomodo estándar: Xbox One con Bluetooth, Series X y S, Elite 2 y también los de PlayStation.
 import { rayBoxes } from './nav.js';
 import { A, B, X, Y, LB, RB, LT, RT, VISTA, MENU, L3, R3, ARRIBA, ABAJO, IZQ, DER } from './xbox/bindings.js';
+import { t } from './i18n.js';
 const $ = id => document.getElementById(id), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), giro = a => Math.atan2(Math.sin(a), Math.cos(a));
 // Pantallas: dónde buscar los botones, cuál queda marcado al entrar (también lo presiona ☰) y cuál es «regresar» (B)
 const PANT = { menu: ['s-menu', '#b-play'], pause: ['s-pause', '#b-resume', '#b-resume'], over: ['s-over', '#b-again'], dev: ['s-dev', '.va', '.va'] };
@@ -25,9 +26,9 @@ export class Mando {
   }
   llega(usado) {
     const bien = this.gp.mapping === 'standard', e = this.G.state; this.pinta(); if (bien) { this.o.conecta(); if (usado && document.hasFocus()) { this.usa(true); this.o.suena(); } }
-    this.o.dice(!bien ? 'Este navegador no reconoce los botones de tu control. Abre el juego en Chrome.' : e === 'menu' ? 'Control conectado. Muévete con la cruceta y elige con A.' : e === 'pause' ? 'Control conectado. Presiona A para seguir.' : 'Control conectado', bien ? 2.6 : 8);
+    this.o.dice(t(!bien ? 'Este navegador no reconoce los botones de tu control. Abre el juego en Chrome.' : e === 'menu' ? 'Control conectado. Muévete con la cruceta y elige con A.' : e === 'pause' ? 'Control conectado. Presiona A para seguir.' : 'Control conectado'), bien ? 2.6 : 8);
   }
-  pierde() { if (this.activo && this.G.state === 'play') this.o.pausa(); this.suelta(); this.gp = null; this.antes = []; this.velar(false); this.usa(false); this.pinta(); this.o.conecta(); this.o.dice('Se desconectó el control. Enciéndelo y presiona un botón, o sigue con teclado y ratón.', 5); }
+  pierde() { if (this.activo && this.G.state === 'play') this.o.pausa(); this.suelta(); this.gp = null; this.antes = []; this.velar(false); this.usa(false); this.pinta(); this.o.conecta(); this.o.dice(t('Se desconectó el control. Enciéndelo y presiona un botón, o sigue con teclado y ratón.'), 5); }
   // ---- cada cuadro ----
   lee(t, dt) {
     const G = this.G, g = this.elige(); this.visualiza?.(g?.mapping === 'standard' ? g : null); G.eje.x = G.eje.y = 0; G.eje.corre = false; if (!g) { this.inicioStart = null; if (this.gp) this.pierde(); return; }
@@ -40,7 +41,7 @@ export class Mando {
     }
     const baja = i => P[i] && !v[i], sube = i => !P[i] && v[i], alguno = P.some((p, i) => p && !v[i]);
     // Sólo hace caso si el juego está al frente: así no responde mientras usas el control en otra ventana
-    if (!document.hasFocus()) { this.inicioStart = null; if (alguno) { this.fuera = true; this.o.dice('Haz clic en el juego para usar tu control'); } return; } if (this.fuera) { this.fuera = false; this.o.dice(''); }
+    if (!document.hasFocus()) { this.inicioStart = null; if (alguno) { this.fuera = true; this.o.dice(t('Haz clic en el juego para usar tu control')); } return; } if (this.fuera) { this.fuera = false; this.o.dice(''); }
     let iz = palanca(g.axes[0], g.axes[1], this.deadL), de = palanca(g.axes[2], g.axes[3], this.deadR); const estaba = this.activo; if (alguno) this.o.suena(); if (alguno || iz.m > .3 || de.m > .3) this.usa(true); else if (!estaba) iz = de = QUIETA; // una palanca floja no estorba a quien juega con teclado
     const u = document.body.dataset.ui; if (u !== this.pant) { this.pant = u; this.cambio = t; this.entra = this.espera = true; } this.velar(this.activo && G.state === 'play');
     const inicioDev = this.dev && this.gestionaStart(t, u, P[MENU], baja(MENU));
@@ -136,9 +137,9 @@ export class Mando {
   pinta() {
     const g = this.gp, bien = g?.mapping === 'standard';
     document.body.toggleAttribute('data-pad', bien);
-    $('m-estado').textContent = bien ? 'Conectado · ' + this.nombre
+    $('m-estado').textContent = t(bien ? 'Conectado · ' + this.nombre
       : g ? 'Mando no compatible · Prueba con Chrome'
-      : 'Desconectado · Pulsa un botón para detectar el mando';
+      : 'Desconectado · Pulsa un botón para detectar el mando');
   }
   // Para el menú de desarrollo
   texto() { const g = this.gp, f = v => (v || 0).toFixed(2); if (!g) return 'Control: ninguno. Presiona uno de sus botones'; const n = g.buttons.map((b, i) => b.value > .05 ? (NOMBRE[i] || `botón ${i}`) + (i === LT || i === RT ? ' ' + f(b.value) : '') : '').filter(Boolean); return `Control: ${this.nombre}, ${g.buttons.length} botones, acomodo ${g.mapping === 'standard' ? 'estándar' : 'desconocido'}\nPalanca izq. ${f(g.axes[0])}, ${f(g.axes[1])}. Palanca der. ${f(g.axes[2])}, ${f(g.axes[3])}\nPresionados: ${n.join(', ') || 'ninguno'}`; }
