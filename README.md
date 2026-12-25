@@ -76,11 +76,13 @@ El menú no entra en `npm run build`. Una partida donde lo usaste no guarda réc
 
 Cada archivo de `public/snd/musica/` se puede cambiar por otro MP3 con el mismo nombre. Si falta alguno, suena uno de reserva.
 
-- `caja.mp3`: tonada de la caja misteriosa. Las armas cambian en los segundos de la lista `NOTAS` de `src/misterio.js`, así que con otra tonada hay que ajustarlos.
+- `tonada-caja.mp3`: tonada de la caja misteriosa. Las armas cambian en los segundos de la lista `NOTAS` de `src/misterio.js`, así que con otra tonada hay que ajustarlos.
 - `turno-inicia.mp3` y `turno-termina.mp3`: principio y final de cada turno. El número aparece un segundo después de que empieza la primera.
 - `fin.mp3`: cuando mueres.
 
-Las tres últimas son composiciones propias, hechas con `tools/musica.py`. `caja.mp3` no viene en el repositorio porque no es un recurso libre; sin ese archivo suena una cajita de música propia. Lee la nota en [CREDITOS.md](CREDITOS.md#sonido) antes de publicar el juego.
+Todas son composiciones propias, hechas con `tools/musica.py`.
+
+Si además pones un `caja.mp3` en esa carpeta, la caja usa ése mientras exista, pero sólo con `npm run dev`: git lo ignora y `npm run build` lo quita de `dist/`, así que nunca se publica. Sus segundos están en la lista `caja` de `NOTAS`. Para comparar sin mover el archivo, el menú de dev tiene «Usar la tonada publicada» en la sección de la caja.
 
 ## Código
 
@@ -131,4 +133,4 @@ El escenario se describe en `tools/mapas/casa.mjs` y `tools/mapas/ingenio.mjs`. 
 
 ## Créditos
 
-Lo que no es de este proyecto viene de recursos libres (CC BY 4.0, CC0 y OFL), menos la tonada de la caja, que no está en el repositorio. La lista completa, con autoría y licencia, está en [CREDITOS.md](CREDITOS.md) y en el menú del juego. La licencia CC BY pide conservarla si publicas el juego.
+Lo que no es de este proyecto viene de recursos libres (CC BY 4.0, CC0 y OFL). La lista completa, con autoría y licencia, está en [CREDITOS.md](CREDITOS.md) y en el menú del juego. La licencia CC BY pide conservarla si publicas el juego.

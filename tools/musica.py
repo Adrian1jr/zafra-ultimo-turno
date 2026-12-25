@@ -1,4 +1,5 @@
-# Compone la música de los turnos y del final con muestras libres (CC0): Versilian VSCO-2-CE y VCSL, y el silbato de Freesound 71778.
+# Compone la música de los turnos, del final y de la caja misteriosa con muestras libres (CC0): Versilian VSCO-2-CE y VCSL, y de Freesound
+# el silbato 71778 y las cajitas de música 731366, 732943, 832392 y 218459.
 # Las muestras no van en el repositorio: se bajan de github.com/sgossner/VSCO-2-CE y github.com/sgossner/VCSL.
 # python tools/musica.py <carpeta con VSCO-2-CE/ y VCSL/> <carpeta de Freesound> public/snd/musica      (pide numpy y ffmpeg)
 # Si cambias un MP3 de public/snd/musica por otro con el mismo nombre, el juego usa el tuyo. Si falta, suena uno de reserva.
@@ -7,7 +8,8 @@ SRC, FS, OUT = sys.argv[1:4]; SR = 44100; FF = shutil.which('ffmpeg') or '/opt/h
 NN = {'C': 0, 'C#': 1, 'D': 2, 'D#': 3, 'E': 4, 'F': 5, 'F#': 6, 'G': 7, 'G#': 8, 'A': 9, 'A#': 10, 'B': 11}; C, V, B = 'VSCO-2-CE/Strings/', 'VCSL/Idiophones/', 'VSCO-2-CE/Brass/'
 # instrumento: carpeta, corrección de octava y nombre de cada capa (p suave, f fuerte). Las muestras usan C3 = 60, menos el violín solo
 INS = {'cello': (C + 'Cello Section/susvib', 0, '_v1_', '_v3_'), 'celloT': (C + 'Cello Section/trem', 0, '_v1_', '_v2_'), 'viola': (C + 'Viola Section/susvib', 0, '_v1_', '_v2_'), 'violaT': (C + 'Viola Section/trem', 0, '_v1_', '_v2_'), 'violin': (C + 'Violin Section/susVib', 0, '_v1', '_v2'), 'violinT': (C + 'Violin Section/Trem', 0, '_v1', '_v2'), 'solo': (C + 'Solo Violin/Arco Vib', -12, '_p.', '_f.'), 'bajo': (C + 'Solo Contrabass/SusVib', 0, '_v1_', '_v3_'),
-       'trombon': (B + 'Tenor Trombone/sus', 0, '_v1_', '_v2_'), 'tuba': (B + 'Tuba/sus', 0, '_v1_', '_v2_'), 'corno': (B + 'F Horn/sus', 0, '_v1_', '_v2_'), 'piano': ('VCSL/Chordophones/Zithers/Upright Piano, Knight/Sustains', 0, '_vl1_', '_vl2_'), 'vibra': (V + 'Struck Idiophones/Vibraphone/Bowed', 0, '_', '_'), 'copa': (V + 'Friction Idiophones/Wine Glasses/Sustains/Slow', 0, '_', '_'), 'campana': (V + 'Struck Idiophones/Tubular Bells 1', 0, '_', '_')}
+       'trombon': (B + 'Tenor Trombone/sus', 0, '_v1_', '_v2_'), 'tuba': (B + 'Tuba/sus', 0, '_v1_', '_v2_'), 'corno': (B + 'F Horn/sus', 0, '_v1_', '_v2_'), 'piano': ('VCSL/Chordophones/Zithers/Upright Piano, Knight/Sustains', 0, '_vl1_', '_vl2_'), 'vibra': (V + 'Struck Idiophones/Vibraphone/Bowed', 0, '_', '_'), 'copa': (V + 'Friction Idiophones/Wine Glasses/Sustains/Slow', 0, '_', '_'), 'campana': (V + 'Struck Idiophones/Tubular Bells 1', 0, '_', '_'),
+       'arpa': ('VCSL/Chordophones/Composite Chordophones/Folk Harp', 0, '_v3_', '_v3_'), 'organillo': ("VCSL/Aerophones/Edge-blown Aerophones/Renaissance Organ/8'", 0, '_rr1', '_rr1')}
 MAL = {'trem_B2_v2_1.wav': -12}; PERC = 'VCSL/Membranophones/Struck Membranophones/'; TIMB = {1: 41.5, 2: 46.8, 3: 49.5, 4: 52.5}; cache, tabla = {}, {}
 def lee(p):
     if p not in cache: r = subprocess.run([FF, '-v', 'error', '-i', p, '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True); cache[p] = np.frombuffer(r.stdout, np.float32).reshape(-1, 2).astype(np.float64)
@@ -41,8 +43,8 @@ class Pista:
     def __init__(s, dur): s.n = int(dur * SR); s.seco = np.zeros((s.n, 2)); s.eco = np.zeros((s.n, 2))
     def pon(s, t, x, eco=.3):
         i = int(t * SR); x = x[-i:] if i < 0 else x; i = max(0, i); x = x[:s.n - i]; s.seco[i:i + len(x)] += x; s.eco[i:i + len(x)] += x * eco
-    def saca(s, nombre, nivel=-13, fin=1.2, agudos=9000, wow=0, k=160):
-        h = sala(); m = 1 << (s.n + len(h)).bit_length(); y = s.seco + np.fft.irfft(np.fft.rfft(s.eco, m, axis=0) * np.fft.rfft(h, m, axis=0), m, axis=0)[:s.n]; y = fft_filtro(y, 30, agudos)
+    def saca(s, nombre, nivel=-13, fin=1.2, agudos=9000, wow=0, k=160, t60=3.1):
+        h = sala(t60); m = 1 << (s.n + len(h)).bit_length(); y = s.seco + np.fft.irfft(np.fft.rfft(s.eco, m, axis=0) * np.fft.rfft(h, m, axis=0), m, axis=0)[:s.n]; y = fft_filtro(y, 30, agudos)
         if wow: t = np.arange(s.n); i = np.clip(t + wow * SR * (np.sin(t / SR * 2 * np.pi * .55) + .5 * np.sin(t / SR * 2 * np.pi * 1.27 + 1)), 0, s.n - 2); a = i.astype(int); f = (i - a)[:, None]; y = y[a] * (1 - f) + y[a + 1] * f
         w = int(.4 * SR); c = np.cumsum((y ** 2).mean(1)); y = y * db(nivel) / np.sqrt((c[w:] - c[:-w]).max() / w); y = np.tanh(y * 1.05) / 1.05; p = np.abs(y).max(); y = y * min(1, db(-1) / p); nf = int(fin * SR); y[-nf:] *= (np.cos(np.linspace(0, np.pi / 2, nf)) ** 2)[:, None]
         os.makedirs(OUT, exist_ok=True); subprocess.run([FF, '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-map_metadata', '-1', '-codec:a', 'libmp3lame', '-b:a', f'{k}k', f'{OUT}/{nombre}.mp3'], input=y.astype(np.float32).tobytes(), check=True); s.y = y; print(nombre, f'{s.n / SR:.1f} s, {os.path.getsize(f"{OUT}/{nombre}.mp3") // 1024} KB, pico {20 * np.log10(np.abs(y).max()):.1f} dB'); return y
@@ -94,5 +96,37 @@ def fin():
     p.pon(14.1, nota('corno', 57, 2.3, -15, 'p', -.35, a=.3, r=.6), .6); p.pon(16.5, nota('corno', 55, 2, -16, 'p', -.35, a=.2, r=.6), .6); p.pon(12.3, timbal(38, -8, 'v3', rollo=True, dur=2, r=.15, env=[(0, -22), (1.9, 0)]), .4); p.pon(14.2, golpe(BOMBO + 'hit_mf1', -5), .4); p.pon(20.8, golpe(BOMBO + 'hit_mp1', -5), .4)
     for t, g in ((2.2, -12), (8.2, -14), (14.2, -11), (20.8, -10)): p.pon(t, nota('campana', 50, 5, g, pan=.45, a=.001, r=2), .9)
     return p.saca('fin', -14, 2.4, agudos=7600, wow=.00045, k=144)
-for f in (inicia, termina, fin):
+# ---- caja misteriosa: huapango de cajita de música (6/8 contra 3/4) en re menor; se le acaba la cuerda y cierra en re mayor ----
+def pua(m, g=0, k=0, pan=0): # púa de acero. Las agudas llevan dos muestras en fase: el golpe de una cajita de manivela y la resonancia larga de otra
+    o = np.zeros((int(2.4 * SR), 2)); f = 440 * 2 ** ((m - 69) / 12); w = np.hanning(int(.1 * SR)); fase = None
+    for i, a, b, mi, v in ((732943, .157, 2.5, 79.27, 0),) if m < 84 else ((218459, 0, 2.45, 90.07, -4), (832392, .174, 1.5, 88.1, -4) if k % 2 else (832392, 3.129, 4.48, 88.06, -4)):
+        x = lee(f'{FS}/{i}.mp3')[max(0, int((a - .002) * SR)):int(b * SR)]; r = 2 ** ((m - mi) / 12); y = estira(x, r, min(len(o), int(len(x) / r))); z = (y[:len(w)].mean(1) * w * np.exp(-2j * np.pi * f * np.arange(len(w)) / SR)).sum() * 2 / w.sum(); y = y * db(g + v - 17) / abs(z); n = int(.3 * SR); y[-n:] *= (np.cos(np.linspace(0, np.pi / 2, n)) ** 2)[:, None]
+        q = 0 if fase is None else int(round((np.angle(z) - fase) % (2 * np.pi) / (2 * np.pi) * SR / f)); fase = np.angle(z) if fase is None else fase; y = y[:len(o) - q]; o[q:q + len(y)] += y
+    return coloca(o + fft_filtro(o, 2200, 6500) * 1.4, pan) # más brillo entre 2 y 6 kHz, que es donde se oye el metal
+def tonada():
+    p = Pista(7.8); T = [.45]; A = lambda t, l, g, paso=.014, dur=1.6: [p.pon(t + i * paso, nota('arpa', m, dur, g - .4 * i, 'f', -.35 + .1 * i, a=.001, r=.7), .1) for i, m in enumerate(l)]
+    MEL = [86, 81, 86, 88, 89, 88,  86, 79, 82, 74, 79, 70,  81, 85, 88, 91, 89, 88,  89, 87, 85]; DUR = [.155] * 12 + [.16, .165, .172, .182, .196, .214] + [.35, .46, .6]; ACE = [0, -4, -3, -1, 0, -3,  0, -6, 0, -6, 0, -6,  -2, -2, -1, 1, 0, 0,  3, 3, 4]
+    for d in DUR: T.append(T[-1] + d)
+    x = lee(f'{FS}/731366.mp3')[int(.155 * SR):int(.55 * SR)]; p.pon(.08, coloca(x / np.abs(x).max() * curva(len(x), [(0, 0), (.3, 0), (.39, -30)]), .1) * db(-8), .08) # le dan cuerda
+    for i, m in enumerate(MEL): # si la misma púa se repite, el cilindro la calla antes de volver a tocarla
+        x = pua(m, ACE[i], i, .18 if m > 84 else -.05); j = next((j for j in range(i + 1, len(MEL)) if MEL[j] == m), 0)
+        if j: x = x[:int((T[j] - T[i]) * SR)]; x[-600:] *= np.linspace(1, 0, 600)[:, None]
+        p.pon(T[i], x, .12)
+    for i in (18, 19, 20): p.pon(T[i], pua(MEL[i] - 12, -7, pan=-.15), .12); p.pon(T[i], pua(MEL[i] + 12, -12, i, .35), .12)
+    # arpa jarocha: bajo y rasgueo; dos pulsos de tres en los compases de 6/8 y tres de dos en el de 3/4
+    for i, b, l in ((0, 50, ()), (2, 0, (57, 62, 65)), (3, 45, ()), (5, 0, (57, 62, 65)), (6, 43, ()), (8, 0, (58, 62, 67)), (10, 0, (58, 62, 67)), (12, 45, ()), (14, 0, (55, 61, 64)), (15, 49, ()), (17, 0, (55, 61, 64))):
+        if b: p.pon(T[i], nota('arpa', b, 1.2, -2, 'f', -.2, a=.001, r=.6), .1)
+        A(T[i], l, -8)
+    A(T[18], (50, 57, 62, 65), -6, .075); A(T[19], (43, 58, 63, 67), -6, .095); A(T[20], (45, 55, 61, 64), -5, .125)
+    # organillo al fondo, dos lengüetas apenas desafinadas
+    for i, j, l, g in ((0, 6, (62, 65, 69), -17), (6, 12, (62, 67, 70), -16), (12, 18, (61, 64, 67), -14), (18, 19, (62, 65, 69), -12), (19, 20, (63, 67, 70), -11), (20, 21, (61, 64, 67), -10)):
+        for m in l: [p.pon(T[i] - .02, nota('organillo', m + q, T[j] - T[i], g, pan=s, a=.05, r=.12), .2) for q, s in ((.07, -.5), (-.06, .5))]
+    # se abre: re mayor completo, y ya sin cuerda se le escapan dos notas
+    z = T[21]; A(z, (38, 50, 57, 62, 66, 69, 74), -2, .016, 2.6)
+    for i, m in enumerate((74, 78, 81, 86, 90, 93, 98)): p.pon(z + .018 * i, pua(m, -1 if m < 84 else 1 if m < 94 else -7, i + 2, -.3 + .1 * i), .2)
+    for m in (62, 66, 69, 74): [p.pon(z, nota('organillo', m + q, 1.7, -11, pan=s, a=.03, r=.9, env=[(0, 0), (.5, -2), (2.4, -16)]), .25) for q, s in ((.07, -.5), (-.06, .5))]
+    p.pon(z, nota('campana', 62, 2.6, -6, pan=.35, a=.001, r=1), .3); p.pon(z, golpe(V + 'Struck Idiophones/Triangles/Triangle3_Hit_v1_rr1_Mid', -15, dur=2.4, pan=.5, r=1), .2); p.pon(z, golpe(BOMBO + 'hit_mp1', -8, dur=1.6, r=.6), .15)
+    p.pon(z + 1.15, pua(82, -13, pan=-.1), .4); p.pon(z + 1.95, pua(81, -16, pan=.1), .45); e = curva(p.n, [(0, -3), (2.3, -2.5), (3.4, -2.5), (z - .1, -1), (z, 0)]); p.seco *= e; p.eco *= e; print('cambios de arma:', ', '.join(f'{t:.2f}'.lstrip('0') for t in T))
+    return p.saca('tonada-caja', -13.2, 1.4, agudos=13000, wow=.0011, t60=1.7)
+for f in (inicia, termina, fin, tonada):
     if not SOLO or f.__name__ in SOLO: f()

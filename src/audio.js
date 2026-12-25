@@ -13,7 +13,7 @@ const T = {
   caja: [1.5, 3.4, 1, 0, .22], cajaAbre: [.9, 2.2, 2, .02, .25], cajaCierra: [1, 2.6, 2, .03, .35], cajaTiembla: [.8, 2.4, 3, .1, .25], cajaVa: [1, 4.5, 1, 0, .5], cajaCae: [1.1, 4.5, 1, .02, .5], osoRie: [1, 4, 1, .02, .55], turnoIni: [.95, 0, 1, 0, 0], turnoFin: [.9, 0, 1, 0, 0], fin: [1, 0, 1, 0, 0],
 }, OTRO = [.7, 2, 4, .05, .15];
 // Un archivo por momento en public/snd/musica: se puede cambiar cualquiera por otro con el mismo nombre. Si falta, suena uno del paquete
-const MUSICA = { caja: 'caja', turnoIni: 'turno-inicia', turnoFin: 'turno-termina', fin: 'fin' }, RESERVA = { caja: 'cajita', turnoIni: 'silbato', turnoFin: 'rondaFin', fin: 'final' };
+const MUSICA = { caja: 'tonada-caja', turnoIni: 'turno-inicia', turnoFin: 'turno-termina', fin: 'fin' }, RESERVA = { caja: 'cajita', turnoIni: 'silbato', turnoFin: 'rondaFin', fin: 'final' };
 // Salas: mezcla de ecos [cuarto, nave, campo], cuánto entra de afuera y piso
 export const ECOS = { cuarto: [.55, .05, .06, .45], alto: [.3, .06, .34, .85], nave: [.08, .62, .08, .22], patio: [.1, .3, .3, .5], campo: [0, .05, .6, 1] };
 // Respuesta de una sala: rebotes sueltos y cola difusa que pierde agudos
@@ -28,7 +28,8 @@ export class Sound {
     const [J, bin] = await Promise.all([fetch('./snd/sonidos.json').then(r => r.json()), fetch('./snd/sonidos.bin').then(r => r.arrayBuffer())]); this.J = J; aviso?.(.4); const cx = {}, dec = sr => cx[sr] ||= new OfflineAudioContext(1, 1, sr), Q = []; for (const n in J.s) { this.B[n] = []; J.s[n].forEach((b, i) => Q.push([n, i, b])); } let k = 0; const tot = Q.length;
     const uno = async () => { for (let q; (q = Q.pop());) { const [n, i, [o, l]] = q, sr = n[1] === '_' && 'dm'.includes(n[0]) ? 44100 : /^(l_(viento|nave|dron|horda)|trueno)/.test(n) ? 22050 : 32000; try { const b = await dec(sr).decodeAudioData(bin.slice(o, o + l)); b.ini = this.arranque(b, n); this.B[n][i] = b; } catch { this.B[n][i] = null; } if (++k % 20 === 0) aviso?.(.4 + .6 * k / tot); } }; await Promise.all([...Array.from({ length: 12 }, uno), this.musica()]); for (const n in this.B) this.B[n] = this.B[n].filter(Boolean); aviso?.(1);
   }
-  musica() { return Promise.all(Object.keys(MUSICA).map(async n => { try { const r = await fetch(`./snd/musica/${MUSICA[n]}.mp3`); if (!r.ok) return; const b = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await r.arrayBuffer()); b.ini = Math.max(0, this.arranque(b, n) - .1); this.B[n] = [b]; } catch {} })); }
+  // Con npm run dev, la caja usa tu snd/musica/caja.mp3 mientras exista (propia = oír la publicada). El juego publicado nunca lo busca
+  musica(l = Object.keys(MUSICA)) { return Promise.all(l.map(async n => { for (const a of import.meta.env.DEV && n === 'caja' && !this.propia ? ['caja', MUSICA.caja] : [MUSICA[n]]) try { const r = await fetch(`./snd/musica/${a}.mp3`); if (!r.ok) continue; const b = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await r.arrayBuffer()); b.ini = Math.max(0, this.arranque(b, n) - .1); b.archivo = a; this.B[n] = [b]; return; } catch {} })); }
   // El MP3 agrega silencio al inicio: se salta para que el disparo suene en el mismo cuadro
   arranque(b, n) { if (n[0] === 'l' && n[1] === '_') return 0; const x = b.getChannelData(0); let p = 0; for (let i = 0; i < x.length; i += 3) p = Math.max(p, Math.abs(x[i])); const u = p * .03; for (let i = 0; i < x.length; i++) if (Math.abs(x[i]) > u) return Math.max(0, i / b.sampleRate - .0015); return 0; }
   start() { if (this.ctx) { this.ctx.resume(); return; } let c; try { c = new AudioContext({ latencyHint: 'interactive' }); } catch { return; } this.grafo(c); if (this.sig) this.ambiente(this.sig); c.resume?.(); }

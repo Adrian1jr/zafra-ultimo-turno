@@ -4,8 +4,9 @@ import * as THREE from 'three'; import { glb, prop, suelta } from './mapa.js'; i
 const R = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), suave = k => k * k * (3 - 2 * k), giro = a => Math.atan2(Math.sin(a), Math.cos(a)), PI = Math.PI;
 // Metros: alto de los polines, eje de la bisagra (alto y fondo), giro de la tapa, y altura del arma adentro y afuera. OFERTA = segundos para tomarla
 const POLIN = .12, BISAGRA = [.4322, -.2835], ABRE = 1.72, DENTRO = .34, FUERA = 1.32, OFERTA = 12;
-// Segundos de caja.mp3 en los que cambia el arma: antes van corridas y en estas notas se frenan. La última es el acorde final
-const NOTAS = [3.05, 3.23, 3.42, 3.62, 3.91, 4.41, 5.03];
+// Segundos de cada tonada en los que cambia el arma; el último es el acorde final. La del juego los trae todos (los imprime tools/musica.py).
+// De caja.mp3, que sólo suena en local, están las notas en que se frena: antes van corridas
+const NOTAS = { 'tonada-caja': [.45, .6, .76, .92, 1.07, 1.23, 1.38, 1.54, 1.69, 1.85, 2, 2.15, 2.31, 2.47, 2.63, 2.81, 2.99, 3.19, 3.4, 3.75, 4.21, 4.81], caja: [3.05, 3.23, 3.42, 3.62, 3.91, 4.41, 5.03] };
 // Descomprime la geometría a metros para poder medir posiciones en el sombreador
 function enMetros(o) { const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) { const a = o.geometry.attributes[k], s = a.itemSize, f = new Float32Array(a.count * s); for (let i = 0; i < a.count; i++) for (let j = 0; j < s; j++) f[i * s + j] = a.getComponent(i, j); g.setAttribute(k, new THREE.BufferAttribute(f, s)); } g.setIndex(o.geometry.index); g.applyMatrix4(o.matrixWorld); return g; }
 // Cortina de luz que sale por la boca de la caja: cuatro lados que se abren hacia arriba
@@ -48,7 +49,7 @@ export class Misterio {
   }
   // forzada: arma u 'oso' elegidos desde el menú de desarrollo (sin costo)
   gira(G, forzada) {
-    const S = G.sound, b = S.B.caja?.[0], ini = b?.ini ?? 0, k = b ? 1 : 3.9 / 5.03, F = [...NOTAS]; for (let t = F[0], d = .16; (t -= d) > ini + .32; d = Math.max(.07, d * .9)) F.unshift(t); this.fila = F.map(t => (t - ini) * k); this.k = 0; this.usos++; this.cobro = forzada ? 0 : RULES.misterioCost;
+    const S = G.sound, b = S.B.caja?.[0], ini = b?.ini ?? 0, k = b ? 1 : 3.9 / 5.03, F = [...NOTAS[b?.archivo || 'caja']]; for (let t = F[0], d = .16; (t -= d) > ini + .32; d = Math.max(.07, d * .9)) F.unshift(t); this.fila = F.map(t => (t - ini) * k); this.k = 0; this.usos++; this.cobro = forzada ? 0 : RULES.misterioCost;
     const oso = forzada ? forzada === 'oso' : this.W.L.misterio.length > 1 && osoSale(this.usos, this.mudanzas); this.id = oso ? null : forzada || misterioPick(G.slots.map(s => s.id), Math.random(), this.sin); if (this.id && !forzada) this.sin = MITICAS.includes(this.id) ? 0 : this.sin + 1; if (this.id) G.arms.prepara(this.id); this.ve(null); this.premio.scale.setScalar(1); this.brinco = 0; this.rio = this.fue = false; this.abierta = true; this.pasa('gira'); S.play('cajaAbre', this.at(.6), { alto: 0 }); S.play('caja', this.at(), { alto: 0 });
   }
   cierra() { this.ve(null); this.abierta = false; this.pasa('cierra'); }

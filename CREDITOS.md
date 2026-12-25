@@ -1,6 +1,6 @@
 # Créditos
 
-El código, los mapas, el guion, la mezcla, la música de los turnos y del final, los sombreros, los paliacates, la sangre, los fogonazos y los efectos de las armas míticas, con su latón, su carátula y su letrero, son de este proyecto. Lo demás viene de recursos libres que no salen de Call of Duty ni de otro juego comercial, con una excepción que no está en el repositorio: la tonada de la caja misteriosa, que se explica en [Sonido](#sonido).
+El código, los mapas, el guion, la mezcla, la música de los turnos, del final y de la caja misteriosa, los sombreros, los paliacates, la sangre, los fogonazos y los efectos de las armas míticas, con su latón, su carátula y su letrero, son de este proyecto. Lo demás viene de recursos libres que no salen de Call of Duty ni de otro juego comercial.
 
 Los modelos CC BY 4.0 se modificaron: se redujeron mallas y texturas, se rehízo el esqueleto de los zombies, se repintaron la piel, el guante y la manga de los brazos y se recortaron las piezas que hacían falta. Las tres armas míticas se separaron en piezas, se acomodaron a los brazos y a los movimientos de otras armas de la lista (la pistola, la ametralladora y la escopeta de DJMaesen) y llevan partes agregadas: miras, frasco, pilotos, interruptor, anillo, aisladores, tanque y manómetro. El Cocuyo, además, se repintó como peltre. [Licencia CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Licencia CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 
@@ -95,8 +95,7 @@ Los modelos CC BY 4.0 se modificaron: se redujeron mallas y texturas, se rehízo
 - [Gun reload, lock or click sound](https://opengameart.org/content/gun-reload-lock-or-click-sound), OpenGameArt, CC0: mecanismos de recarga.
 - [Equipment clicks II](https://opengameart.org/content/equipment-clicks-ii), OpenGameArt, CC0: mecanismos de recarga.
 - [Toy double barrel shotgun sounds](https://opengameart.org/content/toy-double-barrel-shotgun-sounds), OpenGameArt, CC0: mecanismos de recarga.
-- [VSCO 2: Community Edition](https://github.com/sgossner/VSCO-2-CE) y [Versilian Community Sample Library](https://github.com/sgossner/VCSL), Versilian Studios, CC0: instrumentos de la música de los turnos y del final, y el platillo con que se va la caja.
-- `public/snd/musica/caja.mp3`, la tonada de la caja misteriosa, **no es un recurso libre** y por eso no viene en el repositorio: la aportó quien hace el juego y parece ser el audio original de Call of Duty. Sin ese archivo suena una cajita de música propia. Si lo tienes en tu copia, bórralo o cámbialo por otro con el mismo nombre antes de publicar el juego.
+- [VSCO 2: Community Edition](https://github.com/sgossner/VSCO-2-CE) y [Versilian Community Sample Library](https://github.com/sgossner/VCSL), Versilian Studios, CC0: instrumentos de la música de los turnos, del final y de la caja misteriosa, y el platillo con que se va la caja.
 
 Freesound, todos CC0:
 
@@ -191,6 +190,9 @@ Freesound, todos CC0:
 | [Distant Thunder Clap_Gentle](https://freesound.org/s/347562/) | mikala_oidua |
 | [Large Swede Stab with Whoosh](https://freesound.org/s/385966/) | minituffy |
 | [Meaty Damage Impact](https://freesound.org/s/779805/) | modusmogulus |
+| [Wind Up Music Box (Winding Up)](https://freesound.org/s/731366/) | moodyfingers |
+| [Hand Crank Music Box [G5 Note]](https://freesound.org/s/732943/) | moodyfingers |
+| [Hand Crank Music Box B [E6 Notes]](https://freesound.org/s/832392/) | moodyfingers |
 | [Taking Out Magazine](https://freesound.org/s/379982/) | morganpurkis |
 | [Inserting Magazine](https://freesound.org/s/379977/) | morganpurkis |
 | [Ricochet 2](https://freesound.org/s/392975/) | morganpurkis |
@@ -259,6 +261,7 @@ Freesound, todos CC0:
 | [Cold Howling Wind/Breeze (Loopable)](https://freesound.org/s/638434/) | The_Isot_is_Back |
 | [goreSplat](https://freesound.org/s/414296/) | ThefitzyG |
 | [LittleEvilLaugh](https://freesound.org/s/350554/) | thetwiggydancer |
+| [Music box note](https://freesound.org/s/218459/) | thomasjaunism |
 | [Explosion_01](https://freesound.org/s/235968/) | tommccann |
 | [Zombie Hit 1](https://freesound.org/s/555420/) | tonsil5 |
 | [Zombie Death 1](https://freesound.org/s/555412/) | tonsil5 |
@@ -277,7 +280,9 @@ Freesound, todos CC0:
 | [Plucked Horror Stinger](https://freesound.org/s/725225/) | zombieallen |
 | [Cash Register Purchase](https://freesound.org/s/209578/) | Zott820 |
 
-El vals de la cajita de música es una melodía propia, sintetizada en `tools/sonidos.py`. La música con que empieza y termina cada turno y la del final también son composiciones propias, en el tono de World at War; se arman en `tools/musica.py`.
+El vals de la cajita de música es una melodía propia, sintetizada en `tools/sonidos.py`. La música con que empieza y termina cada turno y la del final también son composiciones propias, en el tono de World at War. La tonada de la caja misteriosa es otra: un huapango corto en re menor para cajita de música, arpa y organillo. Las cuatro se arman en `tools/musica.py`.
+
+Un `caja.mp3` que pongas en `public/snd/musica/` para jugar en tu máquina no es parte del proyecto: git lo ignora y la versión publicada no lo incluye.
 
 ## Tipografías
 
