@@ -1,78 +1,58 @@
-// Campo de flujo: un solo BFS desde el jugador sirve a todos los zombies.
-const C = 0.4, X0 = -28.4, Z0 = -20.4, NX = 137, NZ = 87, R = 0.34;
-const N8 = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+// Choques y navegación en varias alturas. Un campo de distancias desde el jugador guía a toda la horda.
+import { STEP, TALL } from './level.js';
+// Índice espacial de cajas
+export class Boxes {
+  constructor(list, C = 3) { this.C = C; this.list = list; this.map = new Map(); this.big = []; for (const b of list) { const a = Math.floor(b.x0 / C - .2), e = Math.floor(b.x1 / C + .2), c = Math.floor(b.z0 / C - .2), d = Math.floor(b.z1 / C + .2); for (let i = a; i <= e; i++) for (let j = c; j <= d; j++) { const k = i * 1000 + j; let l = this.map.get(k); if (!l) this.map.set(k, l = []); l.push(b); } } }
+  near(x, z) { return this.map.get(Math.floor(x / this.C) * 1000 + Math.floor(z / this.C)) || NONE; }
+}
+const NONE = [], SAL = {};
+// Suelo bajo los pies: la tapa más alta a la que se puede subir de un paso
+export function floorAt(x, z, y, B, r = .18) { let h = 0; for (const b of B.near(x, z)) if (b.floor && b.y1 <= y + STEP && b.y1 > h && x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r) h = b.y1; return h; }
+// jug: el jugador no puede treparse a muebles, antepechos ni barandales aunque salte
+export function pushOut(p, radio, B, jug) {
+  const y = p.y || 0; for (let k = 0; k < 2; k++) for (const b of B.near(p.x, p.z)) {
+    if (b.y0 >= y + TALL || (b.y1 <= y + STEP && (!jug || b.floor || b.y0 <= y - .8))) continue; const r = b.step ? Math.min(radio, .3) : radio, nx = Math.max(b.x0, Math.min(p.x, b.x1)), nz = Math.max(b.z0, Math.min(p.z, b.z1)), dx = p.x - nx, dz = p.z - nz, d = dx * dx + dz * dz; if (d >= r * r) continue;
+    if (d > 1e-9) { const l = Math.sqrt(d); p.x = nx + dx / l * r; p.z = nz + dz / l * r; } else { const e = [p.x - b.x0, b.x1 - p.x, p.z - b.z0, b.z1 - p.z], i = e.indexOf(Math.min(...e)); if (i === 0) p.x = b.x0 - r; else if (i === 1) p.x = b.x1 + r; else if (i === 2) p.z = b.z0 - r; else p.z = b.z1 + r; }
+  } return p;
+}
+// Rayo contra cajas: distancia y, si se pide, la caja y la normal
+export function rayBoxes(o, d, max, list, out) {
+  let best = max; for (const b of list) { if (b.thin) continue; let t0 = 0, t1 = best, ax = -1, sg = 0; const I = (p, q, lo, hi, a) => { if (Math.abs(q) < 1e-9) return p >= lo && p <= hi; let m = (lo - p) / q, n = (hi - p) / q, s = -1; if (m > n) { const t = m; m = n; n = t; s = 1; } if (m > t0) { t0 = m; ax = a; sg = s; } if (n < t1) t1 = n; return t0 <= t1; };
+    if (I(o.x, d.x, b.x0, b.x1, 0) && I(o.z, d.z, b.z0, b.z1, 2) && I(o.y, d.y, b.y0, b.y1, 1) && t0 < best && t0 > 0) { best = t0; if (out) { out.b = b; out.ax = ax; out.s = sg; } } }
+  if (d.y < -1e-6) { const t = -o.y / d.y; if (t > 0 && t < best) { best = t; if (out) { out.b = null; out.ax = 1; out.s = 1; } } } return best;
+}
 export class Nav {
-  constructor() { this.block = new Uint8Array(NX * NZ); this.dist = new Int32Array(NX * NZ).fill(-1); this.q = new Int32Array(NX * NZ); }
-  build(cols) {
-    this.block.fill(0);
-    for (const c of cols) {
-      if (c.nav === false) continue;
-      const i0 = Math.max(0, Math.ceil((c.x0 - R - X0) / C - .5)), i1 = Math.min(NX - 1, Math.floor((c.x1 + R - X0) / C - .5));
-      const j0 = Math.max(0, Math.ceil((c.z0 - R - Z0) / C - .5)), j1 = Math.min(NZ - 1, Math.floor((c.z1 + R - Z0) / C - .5));
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) this.block[j * NX + i] = 1;
-    }
+  constructor(level) { const a = Object.values(level.zones); this.C = .4; this.zones = a; this.x0 = Math.min(...a.map(z => z.x0)) - .4; this.z0 = Math.min(...a.map(z => z.z0)) - .4; this.w = Math.ceil((Math.max(...a.map(z => z.x1)) + .4 - this.x0) / this.C); this.h = Math.ceil((Math.max(...a.map(z => z.z1)) + .4 - this.z0) / this.C); this.R = .33; }
+  build(list) {
+    const { C, w, h, x0, z0, R } = this, B = new Boxes(list), nodes = [], cell = Array.from({ length: w * h }, () => null), in_ = (x, z, y) => this.zones.some(a => x > a.x0 && x < a.x1 && z > a.z0 && z < a.z1 && y >= (a.y0 ?? -1) - .5 && y <= (a.y1 ?? 99));
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = x0 + (i + .5) * C, z = z0 + (j + .5) * C, near = B.near(x, z), ys = [0]; for (const b of near) if (b.floor && x > b.x0 - .011 && x < b.x1 + .011 && z > b.z0 - .011 && z < b.z1 + .011) ys.push(Math.round(b.y1 * 1e3) / 1e3);
+      for (const y of [...new Set(ys)]) { if (!in_(x, z, y)) continue; if (near.some(b => b.y1 > y + STEP && b.y0 < y + TALL && x > b.x0 - (b.step ? .05 : R) && x < b.x1 + (b.step ? .05 : R) && z > b.z0 - (b.step ? .05 : R) && z < b.z1 + (b.step ? .05 : R))) continue; if (ys.some(q => q > y + .02 && q <= y + STEP)) continue; const n = { i, j, x, z, y, e: [], k: nodes.length }; nodes.push(n); (cell[j * w + i] ||= []).push(n); } }
+    const at = (i, j) => i < 0 || j < 0 || i >= w || j >= h ? null : cell[j * w + i]; for (const n of nodes) for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const t = at(n.i + di, n.j + dj); if (!t) continue; const m = t.find(q => Math.abs(q.y - n.y) <= STEP); if (m) { if (di && dj && !(at(n.i + di, n.j)?.some(q => Math.abs(q.y - n.y) < .4) && at(n.i, n.j + dj)?.some(q => Math.abs(q.y - n.y) < .4))) continue; n.e.push(m, di && dj ? 1.414 : 1); } }
+    // caídas: del borde de un piso alto al hueco de abajo (sólo de ida)
+    this.falls = 0; for (const n of nodes) if (n.y > 2.5) for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = at(n.i + di, n.j + dj); if (a?.some(q => Math.abs(q.y - n.y) < .62)) continue; for (let s = 2; s <= 3; s++) { const b = at(n.i + di * s, n.j + dj * s); if (b?.some(q => q.y > n.y - 1)) break; const lo = b?.find(q => q.y < .1); if (lo && !B.near(lo.x, lo.z).some(q => q.y1 > n.y + STEP && q.y0 < n.y + TALL && lo.x > q.x0 - R && lo.x < q.x1 + R && lo.z > q.z0 - R && lo.z < q.z1 + R) && !this.wallBetween(B, n, lo)) { (lo.f ||= []).push(n, 6); this.falls++; break; } } }
+    this.nodes = nodes; this.cell = cell; this.d = new Float32Array(nodes.length).fill(-1); this.B = B; this.heap = []; return this;
   }
-  cell(x, z) { const i = Math.floor((x - X0) / C), j = Math.floor((z - Z0) / C); return i < 0 || j < 0 || i >= NX || j >= NZ ? -1 : j * NX + i; }
-  near(x, z, ok) {
-    const i = Math.floor((x - X0) / C), j = Math.floor((z - Z0) / C); let best = -1, bd = 1e9;
-    for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) {
-      const u = i + a, v = j + b; if (u < 0 || v < 0 || u >= NX || v >= NZ) continue;
-      const k = v * NX + u, d = a * a + b * b; if (d < bd && ok(k)) { bd = d; best = k; }
-    }
-    return best;
+  wallBetween(B, a, b) { for (let k = .15; k < 1; k += .15) { const x = a.x + (b.x - a.x) * k, z = a.z + (b.z - a.z) * k; if (B.near(x, z).some(q => q.y1 > a.y + .9 && q.y0 < a.y + .8 && x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1)) return true; } return false; }
+  nodeAt(x, z, y = 0, reach = 2) {
+    const i = Math.floor((x - this.x0) / this.C), j = Math.floor((z - this.z0) / this.C); let best = null, bd = 1e9; for (let r = 0; r <= reach; r++) { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { if (Math.max(Math.abs(a), Math.abs(b)) !== r || i + a < 0 || j + b < 0 || i + a >= this.w || j + b >= this.h) continue; for (const n of this.cell[(j + b) * this.w + i + a] || NONE) { const d = Math.hypot(n.x - x, n.z - z) + Math.abs(n.y - y) * 2.2; if (d < bd && Math.abs(n.y - y) < 1.3) { bd = d; best = n; } } } if (best) return best; } return best;
   }
-  flow(x, z) {
-    const { dist, q, block } = this; const s = this.near(x, z, k => !block[k]); if (s < 0) return;
-    dist.fill(-1); dist[s] = 0; q[0] = s; let h = 0, t = 1;
-    while (h < t) { const k = q[h++], i = k % NX, d = dist[k] + 1;
-      if (i + 1 < NX && !block[k + 1] && dist[k + 1] < 0) { dist[k + 1] = d; q[t++] = k + 1; }
-      if (i > 0 && !block[k - 1] && dist[k - 1] < 0) { dist[k - 1] = d; q[t++] = k - 1; }
-      if (k + NX < NX * NZ && !block[k + NX] && dist[k + NX] < 0) { dist[k + NX] = d; q[t++] = k + NX; }
-      if (k >= NX && !block[k - NX] && dist[k - NX] < 0) { dist[k - NX] = d; q[t++] = k - NX; }
-    }
+  flow(x, z, y = 0) {
+    const D = this.d.fill(-1), s = this.nodeAt(x, z, y, 3); if (!s) return; this.goal = s; // Dijkstra con cubetas
+    const Q = [[s]]; D[s.k] = 0; for (let b = 0; b < Q.length; b++) { const q = Q[b]; if (!q) continue; for (let i = 0; i < q.length; i++) { const n = q[i], dn = D[n.k]; if (Math.floor(dn * 2) !== b) continue; for (const E of [n.e, n.f]) if (E) for (let e = 0; e < E.length; e += 2) { const m = E[e], v = dn + E[e + 1]; if (D[m.k] < 0 || v < D[m.k] - 1e-4) { D[m.k] = v; const c = Math.floor(v * 2); (Q[c] ||= []).push(m); } } } }
   }
-  distAt(x, z) { const k = this.near(x, z, k => this.dist[k] >= 0); return k < 0 ? -1 : this.dist[k] * C; }
-  // Escribe en out la dirección hacia el jugador; false si no hay camino
-  dir(x, z, out) {
-    const { dist, block } = this; let k = this.cell(x, z);
-    if (k < 0 || dist[k] < 0) { k = this.near(x, z, n => dist[n] >= 0); if (k < 0) return false; return this.to(x, z, k, out); }
-    let cur = k;
-    for (let s = 0; s < 3; s++) { // mira tres celdas adelante para suavizar el giro
-      const i = cur % NX, j = (cur / NX) | 0; let best = cur, bd = dist[cur];
-      for (const [a, b] of N8) { const u = i + a, v = j + b; if (u < 0 || v < 0 || u >= NX || v >= NZ) continue; const n = v * NX + u;
-        if (dist[n] < 0 || (a && b && (block[j * NX + u] || block[v * NX + i]))) continue;
-        if (dist[n] < bd) { bd = dist[n]; best = n; } }
-      if (best === cur) break; if (s && !this.los(x, z, X0 + (best % NX + .5) * C, Z0 + (((best / NX) | 0) + .5) * C)) break; cur = best;
-    }
-    return this.to(x, z, cur, out);
+  distAt(x, z, y = 0) { const n = this.nodeAt(x, z, y); return n ? this.d[n.k] * (this.d[n.k] < 0 ? 1 : this.C) : -1; }
+  // hacia dónde avanzar desde un punto: vecino con menor distancia
+  dir(x, z, y, out) {
+    const n = this.nodeAt(x, z, y); if (!n || this.d[n.k] < 0) return null; let b = n, bd = this.d[n.k]; for (let e = 0; e < n.e.length; e += 2) { const m = n.e[e], v = this.d[m.k]; if (v >= 0 && v < bd) { bd = v; b = m; } }
+    if (b === n) { // borde con caída
+      for (const [di, dj] of [[2, 0], [-2, 0], [0, 2], [0, -2], [3, 0], [-3, 0], [0, 3], [0, -3]]) for (const m of this.cell[(n.j + dj) * this.w + n.i + di] || NONE) if (m.f?.includes(n) && this.d[m.k] >= 0 && this.d[m.k] < bd) { bd = this.d[m.k]; b = m; } }
+    if (b === n) return null; out.x = b.x - x; out.z = b.z - z; out.y = b.y; out.bx = b.x; out.bz = b.z; out.fall = b.y < n.y - 1; const l = Math.hypot(out.x, out.z) || 1; out.x /= l; out.z /= l; return out;
   }
-  to(x, z, k, out) { const dx = X0 + (k % NX + .5) * C - x, dz = Z0 + (((k / NX) | 0) + .5) * C - z, l = Math.hypot(dx, dz) || 1; out.x = dx / l; out.z = dz / l; return true; }
-  los(x0, z0, x1, z1) {
-    const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / (C * .5));
-    for (let s = 1; s < n; s++) { const k = this.cell(x0 + (x1 - x0) * s / n, z0 + (z1 - z0) * s / n); if (k < 0 || this.block[k]) return false; }
-    return true;
+  // guía a un zombie: sigue el campo y, si decide dejarse caer por un hueco, va derecho a ese punto sin cambiar de idea
+  sigue(z, dt) {
+    const c = z.cae; if (c) { if ((z.y || 0) > c.y + 1 && (c.t -= dt) > 0) { const dx = c.x - z.x, dz = c.z - z.z, l = Math.hypot(dx, dz) || 1, k = Math.min(1, l * 3) / l; z.ax = dx * k; z.az = dz * k; return true; } z.cae = null; }
+    const o = this.dir(z.x, z.z, z.y || 0, SAL); if (!o) return false; z.ax = o.x; z.az = o.z; if (o.fall) z.cae = { x: o.bx, y: o.y, z: o.bz, t: 3 }; return true;
   }
-}
-// Círculo contra cajas: empuja fuera. p = {x,z}
-export function pushOut(p, r, cols) {
-  for (let it = 0; it < 2; it++) for (const c of cols) {
-    if (c.nav === false) continue;
-    const qx = Math.max(c.x0, Math.min(p.x, c.x1)), qz = Math.max(c.z0, Math.min(p.z, c.z1)), dx = p.x - qx, dz = p.z - qz, d2 = dx * dx + dz * dz;
-    if (d2 >= r * r) continue;
-    if (d2 > 1e-9) { const d = Math.sqrt(d2), k = (r - d) / d; p.x += dx * k; p.z += dz * k; }
-    else { const e = [[c.x0 - r - p.x, 0], [c.x1 + r - p.x, 0], [0, c.z0 - r - p.z], [0, c.z1 + r - p.z]].sort((a, b) => Math.abs(a[0] + a[1]) - Math.abs(b[0] + b[1]))[0]; p.x += e[0]; p.z += e[1]; }
-  }
-}
-export function rayBoxes(o, d, max, cols) {
-  let best = max;
-  for (const c of cols) {
-    let t0 = 0, t1 = best;
-    for (const [a, lo, hi] of [['x', c.x0, c.x1], ['y', c.y0, c.y1], ['z', c.z0, c.z1]]) {
-      if (Math.abs(d[a]) < 1e-9) { if (o[a] < lo || o[a] > hi) { t0 = 1; t1 = 0; break; } continue; }
-      let u = (lo - o[a]) / d[a], v = (hi - o[a]) / d[a]; if (u > v) [u, v] = [v, u];
-      t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) break;
-    }
-    if (t0 <= t1 && t0 > 0) best = t0;
-  }
-  return best;
+  // línea libre a la misma altura
+  los(ax, az, bx, bz, y = 0, r = .3) { const l = Math.hypot(bx - ax, bz - az), n = Math.ceil(l / .3); for (let i = 1; i < n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; let fl = y < .1; for (const b of this.B.near(x, z)) { if (b.floor && Math.abs(b.y1 - y) < .3 && x > b.x0 - .05 && x < b.x1 + .05 && z > b.z0 - .05 && z < b.z1 + .05) fl = true; if (b.y1 > y + STEP && b.y0 < y + TALL && x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r) return false; } if (!fl) return false; } return true; }
 }
