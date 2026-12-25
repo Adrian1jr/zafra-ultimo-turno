@@ -20,6 +20,9 @@ export class Mando {
   usa(si) { if (si === this.activo) return; this.activo = si; document.body.toggleAttribute('data-mando', si); this.G.hud.mando = si; }
   get nombre() { return (this.gp?.id || '').replace(/^[0-9a-f]{3,4}-[0-9a-f]{3,4}-/i, '').replace(/\s*\(.*/, '').replace(/ Extended Gamepad$/, '') || 'sin nombre'; }
   // El que se está usando. Si hay varios, gana el último al que le presionaste algo. Hay teclados que se anuncian como controles: esos no cuentan
+  listPads() {
+    try { return [...(navigator.getGamepads?.() || [])].filter(g => g?.connected && g.mapping === 'standard').sort((a, b) => a.index - b.index); } catch { return []; }
+  }
   elige() {
     let L; try { L = [...(navigator.getGamepads?.() || [])].filter(g => g?.connected && (g.mapping === 'standard' || /xbox|controller|gamepad|045e/i.test(g.id))); } catch { return null; } if (L.length < 2) return L[0] || null;
     const bien = g => g.mapping === 'standard', usado = g => g.buttons.some(b => b.pressed), a = L.find(g => g.index === this.gp?.index), otro = L.find(g => g !== a && bien(g) && (usado(g) || !a || !bien(a))); return otro && !(a && bien(a) && usado(a)) ? otro : a || L[0];
@@ -31,7 +34,14 @@ export class Mando {
   pierde() { if (this.activo && this.G.state === 'play') this.o.pausa(); this.suelta(); this.gp = null; this.antes = []; this.velar(false); this.usa(false); this.pinta(); this.o.conecta(); this.o.dice(t('Se desconectó el control. Enciéndelo y presiona un botón, o sigue con teclado y ratón.'), 5); }
   // ---- cada cuadro ----
   lee(t, dt) {
-    const G = this.G, g = this.elige(); this.visualiza?.(g?.mapping === 'standard' ? g : null); G.eje.x = G.eje.y = 0; G.eje.corre = false; if (!g) { if (this.gp) this.pierde(); return; }
+    const G = this.G;
+    if (G.coop && G.state === 'play' && !document.querySelector('dialog[open]')) {
+      const pads = this.listPads();
+      const p2Pad = pads.length >= 2 ? pads[1] : pads[0] || null;
+      this.pollP2(p2Pad, dt);
+      if (pads.length < 2) return;
+    }
+    const g = this.elige(); this.visualiza?.(g?.mapping === 'standard' ? g : null); G.eje.x = G.eje.y = 0; G.eje.corre = false; if (!g) { if (this.gp) this.pierde(); return; }
     // El primer botón sólo presenta el control: el navegador no lo enseña hasta que presionas uno
     const nuevo = g.index !== this.gp?.index, v0 = this.antes, P = g.buttons.map((b, i) => i === LT || i === RT ? b.value > (v0[i] ? .2 : .35) : b.pressed), v = nuevo ? P : v0; this.gp = g; this.antes = P; if (nuevo) this.llega(P.some(Boolean)); if (g.mapping !== 'standard') return;
     if (this.remapping) {
@@ -55,6 +65,35 @@ export class Mando {
     let iz = palanca(g.axes[0], g.axes[1], this.deadL), de = palanca(g.axes[2], g.axes[3], this.deadR); const estaba = this.activo; if (alguno) this.o.suena(); if (alguno || iz.m > .3 || de.m > .3) this.usa(true); else if (!estaba) iz = de = QUIETA; // una palanca floja no estorba a quien juega con teclado
     const u = document.body.dataset.ui; if (u !== this.pant) { this.pant = u; this.cambio = t; this.entra = this.espera = true; } this.velar(this.activo && G.state === 'play');
     if (G.state === 'play' && !document.querySelector('dialog[open]')) this.juega(P, baja, sube, iz, de, dt); else { if (this.jugando) this.suelta(); if (this.activo) this.menus(P, baja, iz, de, t, dt, estaba); }
+  }
+  pollP2(g, dt) {
+    const inp = this.G.p2Input;
+    if (!g || !document.hasFocus()) {
+      Object.assign(inp, { x: 0, y: 0, gx: 0, gy: 0, fire: false, aim: false, jump: false, interact: false });
+      return;
+    }
+    const b = this.padMap;
+    const P = g.buttons.map((bt, i) => i === LT || i === RT ? bt.value > .3 : !!bt.pressed);
+    const prev = this.p2Prev || P;
+    const down = i => i != null && P[i] && !prev[i];
+    this.p2Prev = P;
+    const iz = palanca(g.axes[0], g.axes[1], this.deadL);
+    const de = palanca(g.axes[2], g.axes[3], this.deadR);
+    const e = (de.m ** .6) * this.sens * dt;
+    inp.x = iz.x; inp.y = iz.y;
+    inp.gx = de.x * e * 3.1;
+    inp.gy = de.y * e * 2.1 * (this.invierte ? -1 : 1);
+    inp.fire = !!P[b.fire];
+    inp.aim = !!P[b.aim];
+    inp.jump = !!P[b.jump];
+    inp.sprint = !!P[b.sprint];
+    inp.interact = !!P[b.reload];
+    if (down(b.reload)) inp.reload = true;
+    if (down(b.swap)) inp.swap = true;
+    if (down(b.knife)) inp.knife = true;
+    if (down(b.nade) || down(b.nade2)) inp.nade = true;
+    if (down(b.light)) inp.light = true;
+    if (down(MENU)) this.o.pausa();
   }
   suelta() { const m = this.G.mouse; m.gx = m.gy = 0; if (this.mira) m.r = false; Object.assign(this, { jugando: false, corre: false, mira: false, tX: null, toque: false, rapido: 0, iman: null, ult: null }); if (this.G.state === 'pause') this.calla(); }
   // ---- en la partida ----

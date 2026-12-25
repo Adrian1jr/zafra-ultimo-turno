@@ -11,6 +11,12 @@ const EN = {
   'El ingenio cerró hace veinte años. El turno de noche no se enteró. Clava las ventanas, junta dinero y aguanta hasta donde puedas.':
     'The sugar mill shut down twenty years ago. The night shift never got the memo. Board the windows, earn cash, and hold out as long as you can.',
   'Seleccionar mapa': 'Select map',
+  'Jugadores': 'Players',
+  '1 Jugador': '1 Player',
+  '2 Jugadores': '2 Players',
+  'J2': 'P2',
+  'Caído · mantén para reanimar': 'Downed · hold to revive',
+  '¡Reanimado!': 'Revived!',
   'Dos plantas en ruinas. Sin luz, sin tragos, sin salida.': 'Two ruined floors. No power, no perks, no way out.',
   'La fábrica completa: caldera, tragos, Trapiche y trampas.': 'The full factory: boiler, perks, crusher, and traps.',
   'Entrar al turno': 'Start game',

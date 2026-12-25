@@ -1,12 +1,15 @@
 // La partida: jugador, rondas, dinero, clima y el bucle que mueve todo lo demás.
-import * as THREE from 'three'; import * as X from './rules.js'; import { Nav, pushOut, floorAt, rayBoxes } from './nav.js'; import { zoneAt } from './level.js'; import { Mapa, CIE } from './mapa.js'; import { FX } from './fx.js'; import { World } from './world.js'; import { Horde } from './zombies.js'; import { NIE } from './post.js'; import { U } from './luz.js'; import { LUCES } from './luces.js'; import { Tiro } from './tiro.js'; import { Tienda } from './tienda.js'; import { AJUSTE } from './retroceso.js';
+import * as THREE from 'three'; import * as X from './rules.js'; import { Nav, pushOut, floorAt, rayBoxes } from './nav.js'; import { zoneAt } from './level.js'; import { Mapa, CIE } from './mapa.js'; import { FX } from './fx.js'; import { World } from './world.js'; import { Horde } from './zombies.js'; import { NIE } from './post.js'; import { U } from './luz.js'; import { LUCES } from './luces.js'; import { Tiro } from './tiro.js'; import { Tienda } from './tienda.js'; import { AJUSTE } from './retroceso.js'; import { createSurvivorMesh, createP2State, emptyP2Input, updateP2 } from './coop.js';
 const { RULES } = X, EYE = 1.62, RAD = .3, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), v1 = V(), v2 = V(), giro = a => Math.atan2(Math.sin(a), Math.cos(a)), BASE = new Set(['pistolB', 'knifeB', 'throwA']);
 // Tomas del menú: [x, y, z, giro, inclinación, paso x, paso z]
 const TOMAS = { casa: [[-8.6, 1.5, 5.2, -.95, .02, .3, -.18], [8.7, 5.2, -5.4, 2.2, -.12, -.25, .1], [1.2, 1.35, 3.1, 1.25, .04, -.22, -.1]], ingenio: [[-6.8, 1.7, 12.6, -.62, .04, .22, -.2], [-9.4, 2.4, -2.2, -.72, -.03, .2, -.14], [13.6, 1.8, -8.6, -.72, .06, .2, -.12], [-10.6, 1.6, 12.6, .75, .06, -.2, -.14]] };
 export class Game {
   constructor({ post, arms, sound, hud }) {
     Object.assign(this, { post, arms, sound, hud }); this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(74, 1, .1, 200); this.cam.rotation.order = 'YXZ'; this.keys = {}; this.mouse = { l: false, r: false, dx: 0, dy: 0, gx: 0, gy: 0 }; /* dx, dy: puntos del ratón. gx, gy: radianes del control */ this.eje = { x: 0, y: 0, corre: false }; this.sens = 1; this.fov = 74; this.state = 'menu'; this.time = 0; this.stun = 0; this.effects = {}; this.perks = new Set(); this.cola = []; this.player = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, vx: 0, vz: 0, hp: 100 }; this.luzMano = true; this.moving = this.vgx = this.vgy = 0; this.temblor = 0; this.rayo = { t: 30, k: 0 };
-    this.linterna = new THREE.SpotLight('#ffe6c4', 0, 26, .56, .9, .75); this.scene.add(this.linterna, this.linterna.target); arms.sonar = n => sound.arma(X.WEAPONS[arms.id]?.cls, n); arms.alCasq = (p, v, cls) => this.fx.casquillo(p, v, { escopeta: 1.7, cal50: 2.3, cerrojo: 1.5, rifle: 1.25, mg: 1.35, pistola: .9 }[cls] || 1, q => sound.play(cls === 'escopeta' ? 'casqE' : 'casq', { x: q.x, y: q.y, z: q.z }, { alto: 0 }));
+    this.linterna = new THREE.SpotLight('#ffe6c4', 0, 26, .56, .9, .75); this.scene.add(this.linterna, this.linterna.target);
+    this.coop = false; this.cam2 = new THREE.PerspectiveCamera(74, 1, .1, 200); this.cam2.rotation.order = 'YXZ'; this.p2 = null; this.p2Input = emptyP2Input();
+    this.linterna2 = new THREE.SpotLight('#ffe6c4', 0, 24, .56, .9, .75); this.scene.add(this.linterna2, this.linterna2.target);
+    this.p1Mesh = createSurvivorMesh('#5b7168'); this.p2Mesh = createSurvivorMesh('#b8822e'); this.p1Mesh.visible = this.p2Mesh.visible = false; this.scene.add(this.p1Mesh, this.p2Mesh); arms.sonar = n => sound.arma(X.WEAPONS[arms.id]?.cls, n); arms.alCasq = (p, v, cls) => this.fx.casquillo(p, v, { escopeta: 1.7, cal50: 2.3, cerrojo: 1.5, rifle: 1.25, mg: 1.35, pistola: .9 }[cls] || 1, q => sound.play(cls === 'escopeta' ? 'casqE' : 'casq', { x: q.x, y: q.y, z: q.z }, { alto: 0 }));
     arms.tibia = D => { const R = post.R, rt = R.getRenderTarget(); R.setRenderTarget(post.esc || null); const p = R.compileAsync(D.w, arms.cam, arms.scene); R.setRenderTarget(rt); return p; }; // compila los sombreadores propios de un arma sin congelar la partida
     sound.muro = at => { const e = sound.ear, d = Math.hypot(at.x - e.x, at.z - e.z); if (d < 1.4 || !this.world) return 0; const o = v1.set(e.x, e.y, e.z), h = (at.y || 0) + (at.state ? 1.4 : .3), q = v2.set(at.x - e.x, h - e.y, at.z - e.z), l = q.length(); q.divideScalar(l); return rayBoxes(o, q, l - .5, this.world.colliders) < l - .55 ? .8 : 0; }; sound.piso = at => this.superficie(at.x, at.z, at.y || 0); this.tiro = new Tiro(this); this.tienda = new Tienda(this);
   }
@@ -25,6 +28,36 @@ export class Game {
   // ---------- partida nueva ----------
   async start() {
     if (this.usado) { this.state = 'carga'; await this.monta(); } this.usado = true; const s = this.map.L.spawn; this.cola = []; this.time = 0; this.player = { x: s.x, y: s.y || 0, z: s.z, vx: 0, vz: 0, vy: 0, yaw: s.yaw, pitch: 0, hp: RULES.playerHp, hurtT: 9, stam: 1, down: 0, step: 0, tilt: 0, suelo: true, ey: s.y || 0, dip: 0, bar: null, corrio: -9, barN: 0, barQ: 0 }; this.money = RULES.startMoney; this.earned = this.kills = this.heads = this.round = 0; this.perks = new Set(); this.nadeN = 2; this.effects = {}; this.open = new Set(this.map.L.start); this.stun = 0; this.toSpawn = this.brutes = 0; this.phase = 'break'; this.phaseT = 4; this.aviso = false; this.overT = this.cine = 0; this.trampa = false; this.cam.fov = this.fov; this.tiro.reset(); this.tienda.reset(); this.slots = [this.arma('pistolB')]; this.cur = 0; this.recargando = false; this.zone = ''; this.keys = {}; this.mouse.l = this.mouse.r = false; this.temblor = 0; this.corazon = 0; this.navT = 0; this.arms.quitaCur(); this.arms.baja = 1; this.arms.ads = 0; this.arms.ot = null; this.arms.pon('pistolB', false, true); this.hud.reset(this); this.world.luces(); this.eye = EYE; this.lad = 0; this.state = 'play'; this.limpiaArmas(); this.musT = this.sound.play('susto', null, { v: .4 });
+    if (this.coop) {
+      this.p2 = createP2State(s, (id, up) => this.arma(id, up));
+      this.p2Input = emptyP2Input();
+      this.p1Mesh.visible = this.p2Mesh.visible = true;
+    } else {
+      this.p2 = null;
+      this.p1Mesh.visible = this.p2Mesh.visible = false;
+      this.linterna2.intensity = 0;
+    }
+  }
+  closestPlayer(x, z, y = 0) {
+    if (!this.coop || !this.p2) return this.player;
+    const p1 = this.player, p2 = this.p2;
+    if (p1.down && !p2.down) return p2;
+    if (p2.down && !p1.down) return p1;
+    const d1 = Math.hypot(p1.x - x, p1.z - z) + Math.abs(p1.y - y) * 2;
+    const d2 = Math.hypot(p2.x - x, p2.z - z) + Math.abs(p2.y - y) * 2;
+    return d2 < d1 ? p2 : p1;
+  }
+  hurtP2(n, from) {
+    const p = this.p2; if (!p || p.down || this.state !== 'play' || this.god) return;
+    p.hp -= n; p.hurtT = 0; p.tilt = (Math.random() < .5 ? -1 : 1) * .07;
+    this.sound.play('hueso', { x: p.x, y: p.y + 1, z: p.z }, { v: clamp(n / 34, .4, 1), alto: 0 });
+    if (p.hp > 0) return;
+    p.hp = 0; p.down = 1; p.revive = 0;
+    this.sound.play('caeCuerpo', { x: p.x, y: p.y, z: p.z }, { alto: 0 });
+    if (this.player.down) {
+      this.state = 'over'; this.overT = 0; this.arms.lin = null; this.arms.mb = 1; this.tiro.reset();
+      this.sound.calla(this.musT, .25); this.musT = this.sound.play('fin', null, { mus: 1 }); this.hud.over(this);
+    }
   }
   arma(id, up = false) { const s = X.stats({ id, up }); return { id, up, mag: s.mag, res: s.res }; }
   // Suelta de la memoria los modelos que ya nadie usa
@@ -55,6 +88,10 @@ export class Game {
   }
   hurt(n, from) {
     const p = this.player; if (p.down || this.state !== 'play' || this.god) return; p.hp -= n; p.hurtT = 0; p.tilt = (Math.random() < .5 ? -1 : 1) * .07; this.tiro.retro.golpe(-.35 * n / 34); this.tiembla(.35); this.sound.play('hueso', null, { v: clamp(n / 34, .4, 1) }); this.sound.play('carne', null, { v: .8 }); this.hud.hurt(from ? Math.atan2(from.x - p.x, from.z - p.z) - p.yaw : null); if (p.hp > 0) return;
+    if (this.coop && this.p2 && !this.p2.down) {
+      this.perks.clear(); p.down = 1; p.revive = 0; p.hp = 0; this.recargando = false; this.arms.lin = null; this.arms.mb = 1;
+      this.sound.play('caeCuerpo', null); this.hud.perks(this); return;
+    }
     if (this.perks.has('mezcal')) { this.perks.clear(); p.down = 3.6; p.hp = 1; this.stun = 6.5; this.recargando = false; this.arms.lin = null; this.arms.mb = 1; this.sound.play('campana', null, { v: 1.2, tono: .7 }); this.hud.toast('El mezcal te levanta. Perdiste tus tragos', 4); this.hud.perks(this); } else { p.hp = 0; this.state = 'over'; this.overT = 0; this.arms.lin = null; this.arms.mb = 1; this.tiro.reset(); this.sound.play('caeCuerpo', null); this.alTemblar?.(1); this.sound.calla(this.musT, .25); this.musT = this.sound.play('fin', null, { mus: 1 }); this.hud.over(this); }
   }
   // Resultados: llegan solos al acabar la secuencia del final, o antes si haces clic
@@ -81,7 +118,7 @@ export class Game {
     if (!p.down) { const n = Math.max(1, Math.ceil(Math.hypot(p.vx, p.vz) * dt / .12)); for (let i = 0; i < n; i++) { p.x += p.vx * dt / n; p.z += p.vz * dt / n; pushOut(p, RAD, B, true); } for (const z of this.horde.list) { if (z.state !== 'caza' || Math.abs(z.y - p.y) > 1.3) continue; const dx = p.x - z.x, dz = p.z - z.z, d = Math.hypot(dx, dz), r = z.brute ? .8 : z.gatea ? .4 : .56; if (d < r && d > 1e-3) { const q = (r - d) / d; p.x += dx * q * .6; p.z += dz * q * .6; z.x -= dx * q * .4; z.z -= dz * q * .4; pushOut(p, RAD, B, true); } } }
     const fl = floorAt(p.x, p.z, p.y, B); if (p.suelo) { if (k.Space && !p.down && !p.salto) { p.vy = 4.6; p.suelo = false; p.salto = true; this.sound.play('p_' + this.superficie(p.x, p.z, p.y), null, { v: .8 }); } else if (fl < p.y - .6) { p.suelo = false; p.vy = 0; } else p.y = fl; } if (!k.Space) p.salto = false; if (!p.suelo) { p.vy -= 14 * dt; p.y += p.vy * dt; if (p.y <= fl) { p.y = fl; p.suelo = true; p.dip = Math.min(.24, -p.vy * .028); this.sound.play('salto', null, { v: clamp(-p.vy / 6, .3, 1.2) }); if (p.vy < -9) this.hurt((-p.vy - 9) * 7, null); p.vy = 0; } } if (b) this.roza(b, dt, x0, z0); else if (p.suelo && p.barQ > this.time) this.barre();
     p.ey = p.suelo ? p.ey + (p.y - p.ey) * Math.min(1, dt * 13) : p.y + (p.ey - p.y) * Math.exp(-dt * 13); p.dip *= Math.exp(-dt * 7); const sp = Math.hypot(p.vx, p.vz); if (this.moving && p.suelo && !p.bar) { p.step += sp * dt; if (p.step > (this.sprint ? 2.35 : 1.95)) { p.step = 0; this.sound.play('p_' + this.superficie(p.x, p.z, p.y), null, { v: this.sprint ? 1.15 : A.ads > .5 ? .5 : .85 }); } }
-    p.hurtT += dt; if (p.hurtT > RULES.regenDelay && p.hp < this.maxHp) p.hp = Math.min(this.maxHp, p.hp + RULES.regenRate * dt); if (p.down) { p.down -= dt; if (p.down <= 0) { p.down = 0; p.hp = this.maxHp; this.arms.mb = 0; this.sound.play('trago'); this.tiro.explota(p.x, p.y + .5, p.z, 3.4, 90, { k: .6, mio: false }); } } p.tilt *= Math.exp(-dt * 7);
+    p.hurtT += dt; if (p.hurtT > RULES.regenDelay && p.hp < this.maxHp) p.hp = Math.min(this.maxHp, p.hp + RULES.regenRate * dt); if (p.down && !this.coop) { p.down -= dt; if (p.down <= 0) { p.down = 0; p.hp = this.maxHp; this.arms.mb = 0; this.sound.play('trago'); this.tiro.explota(p.x, p.y + .5, p.z, 3.4, 90, { k: .6, mio: false }); } } p.tilt *= Math.exp(-dt * 7);
     if (p.hp < this.maxHp * .4 && (this.corazon -= dt) <= 0) { this.corazon = .72 + p.hp / this.maxHp * .8; this.sound.play('corazon'); }
   }
   mira(dt) {
@@ -104,6 +141,7 @@ export class Game {
       this.dev?.(dt); this.mueve(dt); this.stun = Math.max(0, this.stun - dt); for (const k in this.effects) if (this.effects[k] > 0) this.effects[k] -= dt; const w = this.st; T.update(dt);
       if (m.l && !p.down) { if (T.cool <= 0 && A.lista && A.spr < .3 && T.mel <= .15 && (w.auto || !m.held)) { m.held = true; T.dispara(); } else if (this.recargando && w.porBala && this.slot.mag > 0) A.corta = true; }
       if ((this.navT -= dt) <= 0) { this.navT = .2; this.nav.flow(p.x, p.z, p.y); } this.rounds(dt); this.horde.update(dt); this.tienda.premiosUp(dt); this.tienda.maquinas(dt); const a = this.target = this.state === 'play' && !p.down && A.ot?.o.k !== 'bebe' ? this.tienda.busca() : null; if (a?.gun && !this.slots.some(s => s.id === a.gun)) A.prepara(a.gun); if (a && this.keys.KeyF && a.act && (a.hold || !this.usedF)) { this.usedF = true; a.act(dt); } if (!this.keys.KeyF) { this.usedF = false; this.tienda.repT = Math.max(0, this.tienda.repT - dt); }
+      if (this.coop && this.p2) updateP2(this, dt);
     } else if (this.state === 'over') { this.overT += dt; this.sprint = false; this.moving = 0; this.horde.update(dt * .5); T.update(dt); this.world.misterio.paso(dt, this); if (!this.cine && this.overT > 3.1) { this.cine = 1; this.toma = this.tomaT = 0; this.scoped = false; this.hud.fin(); } else if (this.cine === 1 && this.overT > 15.5) this.resumen(); }
     if (!this.cine) this.mira(dt); this.world.update(dt, this.cam, U.uT.value); this.clima(dt); if (this.cine) this.menu(dt, 6.5, .3, .35); this.fx.update(dt, this.cam, this.world.enc); U.uOjo.value.copy(this.cam.position); if (this.cine) { m.dx = m.dy = m.gx = m.gy = 0; this.oye(dt); return; } const l = this.fx.L.reduce((a, b) => b.intensity > a.intensity ? b : a); A.update(dt, { cam: this.cam, ads: m.r && !p.down && T.mel <= 0 && !this.sprint && this.state === 'play', vel: this.moving && p.suelo && !p.bar ? Math.hypot(p.vx, p.vz) : 0, corre: this.sprint, suelo: p.suelo, vy: p.vy || 0, ...this.lleva(), env: this.scene.environment, lx: l, vAds: { mg: 6.5, cal50: 7, cerrojo: 8.5, fuego: 7, pistola: 14, magnum: 12, smg: 12.5, cocuyo: 12.5, bobina: 6.5, aire: 8.5 }[this.st.cls] || 10.5 }); m.dx = m.dy = m.gx = m.gy = 0; this.revela(dt); this.oye(dt); this.hud.update(this, dt);
   }
