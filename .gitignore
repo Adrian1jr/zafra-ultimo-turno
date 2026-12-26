@@ -6,3 +6,7 @@ dist
 .env*
 # Tonada de la caja sólo para tu máquina: no es un recurso libre
 public/snd/musica/caja.mp3
+
+/release/
+/.bun-cache/
+/server/.embedded.ts

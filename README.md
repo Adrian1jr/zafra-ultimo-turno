@@ -37,6 +37,79 @@ Abre http://localhost:5199. `npm test` prueba las reglas y los dos mapas: que to
 
 La primera carga baja unos 45 MB (ingenio) o 35 MB (casa). Los gráficos se ajustan en la pausa: altos, medios o bajos. La resolución baja sola si la computadora no llega a 48 cuadros por segundo.
 
+## Cooperativo en red local · 2 a 4 jugadores
+
+### Alojar una partida
+
+1. Descarga el servidor desde [la última versión de GitHub Releases](https://github.com/D4nGuerrero/zombies/releases/latest). Solo la persona que aloja la partida necesita descargarlo. El ejecutable incluye el juego y sus recursos. No requiere instalar Bun, Node.js ni npm.
+2. En Windows abre el archivo `zafra-windows-x64.exe`. En Linux o macOS extrae el archivo `.tar.gz` y ejecuta el binario desde una terminal.
+3. Deja la consola abierta. Abre primero `http://localhost:3000` en tu equipo. El primer navegador conectado es el anfitrión y elige el mapa.
+4. Comparte la dirección de tu adaptador Wi-Fi o Ethernet que imprime la consola, por ejemplo `http://192.168.1.25:3000`. Cada amigo abre esa URL en su navegador. La dirección `localhost` solo funciona en el equipo del servidor.
+5. Cada jugador pulsa **Estoy listo**. Cuando haya entre dos y cuatro personas listas, el anfitrión pulsa **Entrar al turno**. Si cambias el mapa, todos deben volver a confirmar. Pulsa **Seguir jugando** si el navegador necesita un clic para capturar el ratón.
+6. Para terminar el servidor, pulsa Ctrl+C en su consola.
+
+| Sistema | Descarga de la última versión | Inicio |
+| --- | --- | --- |
+| Windows x64 | [zafra-windows-x64.exe](https://github.com/D4nGuerrero/zombies/releases/latest/download/zafra-windows-x64.exe) | Doble clic |
+| Linux x64 | [zafra-linux-x64.tar.gz](https://github.com/D4nGuerrero/zombies/releases/latest/download/zafra-linux-x64.tar.gz) | `./zafra-linux-x64` |
+| macOS con Apple Silicon | [zafra-darwin-arm64.tar.gz](https://github.com/D4nGuerrero/zombies/releases/latest/download/zafra-darwin-arm64.tar.gz) | `./zafra-darwin-arm64` |
+
+Los enlaces de descarga estarán disponibles cuando se publique la primera versión LAN. Los ejecutables se generan sin firma de plataforma.
+
+### Unirse y jugar
+
+Abre la URL del anfitrión en un navegador con WebGL 2. El juego entra en **Red local** automáticamente y muestra la lista de jugadores. Una instancia del servidor admite una partida. Para entrar cuando ya empezó, espera al final y pulsa **Volver a conectar**. Si el anfitrión cierra su pestaña, el siguiente jugador conectado toma el control. La partida continúa mientras quede alguien conectado y el servidor siga abierto. Si todos salen, el servidor queda listo para un grupo nuevo.
+
+La pausa es individual: mientras alguien siga jugando, tu personaje sigue expuesto a los ataques y la partida se sigue viendo detrás del menú. Si todos los conectados están en pausa, la partida se detiene por completo y continúa en cuanto uno vuelva. Cada jugador lleva su propio dinero y puede comprar tragos, abrir la caja misteriosa y mejorar sus armas en el Trapiche. Solo quien paga puede recoger su arma. Si caes, puedes arrastrarte y disparar con la pistola. Tu compañero puede acercarse y mantener F o X para reanimarte. Al final pulsa **Volver al grupo** para preparar otro turno.
+
+**1 Jugador** y **2 Jugadores** (pantalla dividida) funcionan sin servidor. El sitio estático de GitHub Pages incluye las instrucciones y el enlace de descarga en **Red local**. Para jugar en red, abre la dirección del servidor.
+
+### Red y solución de problemas
+
+- Usa una red local de confianza que permita la comunicación entre dispositivos. Las redes de invitados con aislamiento, algunas VPN y los adaptadores virtuales pueden impedir la conexión. Si aparecen varias IP, elige la del adaptador que comparte la red con los demás.
+- En Windows permite el acceso del ejecutable en **redes privadas** cuando lo pida el Firewall. Si lo rechazaste, ve a **Seguridad de Windows → Firewall y protección de red → Permitir una aplicación a través del firewall** y habilita el servidor en la red privada. Comprueba que el puerto TCP seleccionado esté permitido.
+- El servidor escucha en `0.0.0.0:3000` y usa el mismo puerto para HTTP y WebSocket. Cambia el puerto con `zafra-windows-x64.exe --port 3001`, `./zafra-linux-x64 --port 3001` o la variable de entorno `PORT`. El argumento tiene prioridad. Abre `/status` en esa dirección para consultar el mapa, la versión del protocolo y los jugadores conectados.
+- La conexión LAN usa HTTP sin cifrado ni cuentas. Evita exponer el puerto a Internet. Los equipos que abren la URL reciben el cliente directamente del mismo servidor.
+
+### Desarrollo y distribución
+
+Para desarrollar usa Node.js 24 o posterior, npm y Bun 1.4.2. Desde la raíz del repositorio ejecuta los comandos que necesites.
+
+| Comando | Función |
+| --- | --- |
+| `npm ci` | Instala las dependencias del proyecto |
+| `npm run dev` | Ejecuta el cliente estático con Vite |
+| `npm run lan` | Compila el cliente y arranca el servidor Bun desde `dist/` |
+| `npm run typecheck` | Comprueba los tipos de las entradas del servidor, sesión y empaquetado |
+| `npm test` | Prueba mapas, reglas, sesiones y simulación sin navegador |
+| `npm run build` | Genera el sitio estático con rutas relativas |
+| `npm run build:server` | Compila el cliente y lo integra en un ejecutable nativo en `release/` mediante `bun build --compile` |
+| `npm run smoke:server` | Arranca el ejecutable desde otro directorio, compara los archivos integrados y conecta cuatro clientes |
+
+Para compilar desde otro sistema, indica el destino con `npm run build:server -- linux-x64`, `npm run build:server -- darwin-arm64` o `npm run build:server -- windows-x64`. La prueba del ejecutable requiere el sistema de destino.
+
+El flujo `.github/workflows/lan-release.yml` compila y prueba los tres sistemas por separado. Una etiqueta como `v1.0.0` publica los binarios en GitHub Releases. Una ejecución manual genera artefactos de prueba y permite publicar al elegir una etiqueta de versión y activar `publish`. Los cambios en `main` no publican versiones. El flujo es independiente del despliegue de Pages.
+
+### Arquitectura LAN
+
+`server/start.ts` sirve el cliente y acepta WebSockets en `/lan` con el protocolo de `shared/protocol.js`. Solo el servidor Bun marca la página como LAN. El cliente estático no busca servidores ni abre conexiones automáticamente. `server/session.ts` asigna los puestos, comprueba quién puede iniciar y mantiene el estado de preparación.
+
+Un jugador, pantalla dividida y red local usan los mismos sistemas. Lo único que cambia es quién decide:
+
+| Sistema | Código | En LAN decide |
+| --- | --- | --- |
+| Movimiento, salto, barrida | `shared/survivor.js` | El cliente lo anticipa y el servidor lo repite y corrige |
+| Disparo, recarga, cuchillo, dinamita, míticas | `src/tiro.js`, `src/miticas.js` | El cliente dispara al momento y el servidor comprueba el tiro, gasta la bala y cobra el daño |
+| Retroceso, balanceo, animaciones, sonido, humo y sangre | `src/retroceso.js`, `src/arsenal.js`, `src/fx.js`, `src/audio.js` | Cada navegador, sin esperar a la red |
+| Zombies | `shared/zombie-ai.js` | El servidor; `src/zombies.js` les pone cuerpo |
+| Turnos, compras, premios y máquinas | `shared/rounds.js`, `shared/shop.js` | El servidor |
+
+`Game.update` (`src/game.js`) es el único ciclo de la partida. `G.red` es su autoridad: vacío fuera de LAN y, en LAN, la conexión de `src/net.js`. Lo que haces se manda como controles y órdenes numeradas (`tiro`, `recarga`, `carga`, `arma`, `tajo`, `mecha`, `lanza`, `barre`). `server/match.js` corre a 60 pasos por segundo y manda 30 fotos por segundo con la última orden atendida. El cliente repite encima las que faltan, así que ni la munición ni la posición brincan. Nunca se aceptan posiciones, dinero, vida ni daño del cliente.
+
+`server/shooter.js` revisa cada tiro: arma, cadencia, munición, dirección, pared de por medio y que el zombie estuviera en la línea. `src/tirador.js` permite que varios jugadores usen el mismo `Tiro`: el jugador 2 local, tus compañeros (`src/companero.js`) y cada jugador en el servidor.
+
+Al agregar algo al juego, ponlo en el sistema compartido. Si cambia vida, dinero, munición, zombies o mapa, el servidor debe decidirlo. `tests/lan-paridad.test.mjs` conecta clientes sin pantalla a un servidor con retraso y los compara con un jugador.
+
 ## Controles
 
 WASD moverte, Shift correr, C deslizarte (corriendo), Espacio saltar, clic disparar, clic derecho apuntar, R recargar, F comprar/abrir/reparar, V cuchillo, G dinamita, Q o rueda cambiar arma, L linterna, Esc pausa.
@@ -98,6 +171,8 @@ Partida:
 - `src/main.js`: carga, menú, ajustes y ratón
 - `src/mando.js`: control de Xbox: botones, ayuda para apuntar, vibración y menús
 - `src/game.js`: ciclo de la partida, jugador y cámara
+- `src/net.js`, `src/companero.js`: red local: conexión, corrección y los demás jugadores
+- `src/coop.js`, `src/tirador.js`: pantalla dividida y el `Tiro` de quien no es dueño de la pantalla
 - `src/tiro.js`: disparos, recargas, cuchillo, dinamita y tambos
 - `src/miticas.js`: lo que hacen las tres armas míticas: bola, rayo y ventarrón
 - `src/retroceso.js`: retroceso de cada arma y su peso en las manos, sin three.js

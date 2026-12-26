@@ -85,6 +85,6 @@ export class World {
     for (const q of this.traps) { if (q.t > 0) { q.t -= dt; q.ar.visible = true; if ((q.f = (q.f || 0) - dt) <= 0) { q.f = .045; this.rayos(q, cam.position); } if (Math.random() < .12) this.fx.luz(2, q.d.pos.x, 1.6, q.d.pos.z, 5, .1, '#a8ccff', 9); if (q.t <= 0) { q.ar.visible = false; q.cd = 45; } } else if (q.cd > 0) q.cd -= dt; q.p.rotation.x = q.t > 0 ? 1 : -.5; q.h.material.color.set(q.t > 0 ? '#9cc8ff' : q.cd > 0 || !this.power ? '#802010' : '#5fd06a'); }
   }
   // La geometría de los muebles se comparte: si otro la usa, three la vuelve a subir sola
-  libera() { this.scene.remove(this.g); this.g.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
+  libera() { this.scene.remove(this.g); this.misterio.haz.removeFromParent(); this.g.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
 }
 const MB = {}, FUERA_P = V(0, -80, 0);

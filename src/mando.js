@@ -33,7 +33,7 @@ export class Mando {
   }
   pierde() { if (this.activo && this.G.state === 'play') this.o.pausa(); this.suelta(); this.gp = null; this.antes = []; this.velar(false); this.usa(false); this.pinta(); this.o.conecta(); this.o.dice(t('Se desconectó el control. Enciéndelo y presiona un botón, o sigue con teclado y ratón.'), 5); }
   // ---- cada cuadro ----
-  lee(t, dt) {
+  lee(now, dt) {
     const G = this.G;
     if (G.coop && G.state === 'play' && !document.querySelector('dialog[open]')) {
       const pads = this.listPads();
@@ -63,8 +63,8 @@ export class Mando {
     // Sólo hace caso si el juego está al frente: así no responde mientras usas el control en otra ventana
     if (!document.hasFocus()) { if (alguno) { this.fuera = true; this.o.dice(t('Haz clic en el juego para usar tu control')); } return; } if (this.fuera) { this.fuera = false; this.o.dice(''); }
     let iz = palanca(g.axes[0], g.axes[1], this.deadL), de = palanca(g.axes[2], g.axes[3], this.deadR); const estaba = this.activo; if (alguno) this.o.suena(); if (alguno || iz.m > .3 || de.m > .3) this.usa(true); else if (!estaba) iz = de = QUIETA; // una palanca floja no estorba a quien juega con teclado
-    const u = document.body.dataset.ui; if (u !== this.pant) { this.pant = u; this.cambio = t; this.entra = this.espera = true; } this.velar(this.activo && G.state === 'play');
-    if (G.state === 'play' && !document.querySelector('dialog[open]')) this.juega(P, baja, sube, iz, de, dt); else { if (this.jugando) this.suelta(); if (this.activo) this.menus(P, baja, iz, de, t, dt, estaba); }
+    const u = document.body.dataset.ui; if (u !== this.pant) { this.pant = u; this.cambio = now; this.entra = this.espera = true; } this.velar(this.activo && G.state === 'play');
+    if (G.state === 'play' && !document.querySelector('dialog[open]')) this.juega(P, baja, sube, iz, de, dt); else { if (this.jugando) this.suelta(); if (this.activo) this.menus(P, baja, iz, de, now, dt, estaba); }
   }
   pollP2(g, dt) {
     const inp = this.G.p2Input;
@@ -86,10 +86,14 @@ export class Mando {
     inp.fire = !!P[b.fire];
     inp.aim = !!P[b.aim];
     inp.jump = !!P[b.jump];
-    inp.sprint = !!P[b.sprint];
+    // Igual que en juega: un clic y corre mientras empujes hacia adelante
+    if (P[b.sprint]) this.corre2 = true;
+    if (iz.y > -.45 || P[b.aim] || P[b.fire] || this.G.p2?.tired || this.G.p2?.down) this.corre2 = false;
+    inp.sprint = !!this.corre2;
     inp.interact = !!P[b.reload];
     if (down(b.reload)) inp.reload = true;
     if (down(b.swap)) inp.swap = true;
+    if (down(b.slide)) inp.slide = true;
     if (down(b.knife)) inp.knife = true;
     if (down(b.nade) || down(b.nade2)) inp.nade = true;
     if (down(b.light)) inp.light = true;
@@ -98,7 +102,7 @@ export class Mando {
   suelta() { const m = this.G.mouse; m.gx = m.gy = 0; if (this.mira) m.r = false; Object.assign(this, { jugando: false, corre: false, mira: false, tX: null, toque: false, rapido: 0, iman: null, ult: null }); if (this.G.state === 'pause') this.calla(); }
   // ---- en la partida ----
   juega(P, baja, sube, iz, de, dt) {
-    const G = this.G, m = G.mouse, k = G.keys, p = G.player, w = G.st, ads = G.arms.ads, usable = G.target?.act, b = this.padMap; this.jugando = true;
+    const G = this.G, m = G.mouse, k = G.keys, p = G.player, w = G.st, ads = G.arms.ads, usable = G.target?.act || G.target?.revive, b = this.padMap; this.jugando = true;
     // Correr dura mientras empujes hacia adelante y no apuntes, dispares ni te canses
     if (P[b.sprint]) this.corre = true; if (iz.y > -.45 || P[b.aim] || P[b.fire] || p.tired || p.down) this.corre = false; G.eje.x = iz.x; G.eje.y = iz.y; G.eje.corre = this.corre;
     if (baja(b.fire)) { m.l = true; m.held = false; } if (sube(b.fire)) m.l = false; if (P[b.aim]) m.r = this.mira = true; else if (this.mira) m.r = this.mira = false; if (baja(b.aim) && this.conAyuda && !p.down) { const c = this.blanco(.2, .2, 26); this.iman = c && { z: c.z, t: .22 }; }
@@ -150,8 +154,8 @@ export class Mando {
     if (!D && baja(M.confirm)) { if (campo) { const L = this.opciones(S); L[L.indexOf(e) + 1]?.focus(); } else e.click(); return; } if (baja(M.back) && q[2]) { S.querySelector(q[2])?.click(); return; } if (baja(MENU)) { S.querySelector(q[1])?.click(); return; } if (baja(VISTA) && this.dev) { this.dev(); return; }
     if (!d || this.espera) return; if (this.rep?.d === d) { if ((this.rep.t -= dt) > 0) return; this.rep.t = campo && dx ? .05 : .13; } else this.rep = { d, t: .4 }; if (D) this.navega(D,dx,dy); else if (campo && dx) this.ajusta(e, dx); else this.mueve(S, e, dx, dy);
   }
-  opciones(S) { return [...S.querySelectorAll('button, input, select')].filter(e => !e.disabled && e.getClientRects().length); }
-  enfoca(S, sel) { let e = S.querySelector(sel); if (!e || e.disabled) e = this.opciones(S)[0]; e?.focus({ preventScroll: !!e.closest('header') }); }
+  opciones(S) { return [...S.querySelectorAll('button, input, select, a[href]')].filter(e => !e.disabled && e.getClientRects().length); }
+  enfoca(S, sel) { let e = S.querySelector(sel); if (!e?.getClientRects().length || e.disabled) e = this.opciones(S)[0]; e?.focus({ preventScroll: !!e.closest('header') }); }
   // Pasa al botón más cercano en esa dirección; si no hay, arriba y abajo siguen el orden de la pantalla
   mueve(S, e, dx, dy) {
     const L = this.opciones(S), i = L.indexOf(e), r = e.getBoundingClientRect(); let b = null, bd = Infinity; for (const o of L) { if (o === e) continue; const q = o.getBoundingClientRect(), hueco = dy ? dy > 0 ? q.top - r.bottom : r.top - q.bottom : dx > 0 ? q.left - r.right : r.left - q.right, comun = dy ? Math.min(q.right, r.right) - Math.max(q.left, r.left) : Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top); if (hueco < -3 || comun <= 0) continue; const d = hueco * 4 + .1 * (dy ? Math.abs(q.left + q.right - r.left - r.right) : Math.abs(q.top + q.bottom - r.top - r.bottom)); if (d < bd) { bd = d; b = o; } }

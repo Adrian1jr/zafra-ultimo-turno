@@ -3,6 +3,7 @@
 <body data-ui="load"><canvas id="view"></canvas>
 <div id="hud"><div id="hurt"></div><div id="white"></div><div id="scope"><svg viewBox="-100 -100 200 200" aria-hidden="true"><path d="M-100 0H-34M100 0H34M0 100V34" stroke-width="2.6"/><path d="M-34 0H-3M34 0H3M0 34V3M0 -100V-3" stroke-width=".55"/><path d="M-9 -1.6V1.6M-18 -1.6V1.6M-27 -1.6V1.6M9 -1.6V1.6M18 -1.6V1.6M27 -1.6V1.6M-1.6 9H1.6M-1.6 18H1.6M-1.6 27H1.6" stroke-width=".5"/></svg></div><div id="dir"></div><div id="cross"><i></i><i></i><i></i><i></i></div><div id="hit"><i></i><i></i></div>
 <div id="turno"><small>Turno</small><span id="round">–</span></div><div id="zone"></div><div id="banner"></div><div id="fxs"></div><div id="toast" role="status"></div><div id="prompt" hidden></div>
+<div id="revive" hidden><span></span><i></i></div>
 <div id="cash"><div id="pops"></div><span id="money">$500</span></div><div id="perks"></div><div id="ammo"><div id="gun"></div><div><span id="mag"></span><span id="res"></span></div><div id="nades"></div></div><div id="stamw"><div id="stam"></div></div></div>
 <div id="split-divider" aria-hidden="true"></div>
 <div id="hud-p2" aria-hidden="true">
@@ -14,12 +15,29 @@
 <div id="cash2"><span id="money2">$500</span></div>
 <div id="ammo2"><div id="gun2"></div><div><span id="mag2"></span><span id="res2"></span></div><div id="nades2"></div></div>
 </div>
+
 <main id="s-load" class="scr"><div class="carga"><p class="marca">Zafra</p><p class="sub">Último turno</p><div class="barra"><i id="barra"></i></div><p id="load" role="status">Cargando</p></div></main>
 <main id="s-menu" class="scr"><div class="sack"><h1>Zafra</h1><p class="sub">Último turno</p></div>
 <div class="col"><p class="lead">El ingenio cerró hace veinte años. El turno de noche no se enteró. Clava las ventanas, junta dinero y aguanta hasta donde puedas.</p>
 <h3>Seleccionar mapa</h3>
 <div class="mapas" role="radiogroup" aria-label="Mapa"><button role="radio" data-mapa="casa"><img src="/casa.jpg" alt=""><b>Casa de Raya</b><span>Dos plantas en ruinas. Sin luz, sin tragos, sin salida.</span><em></em></button><button role="radio" data-mapa="ingenio"><img src="/ingenio.jpg" alt=""><b>Ingenio San Lázaro</b><span>La fábrica completa: caldera, tragos, Trapiche y trampas.</span><em></em></button></div>
-<div class="mode-pick" role="radiogroup" aria-label="Jugadores"><button role="radio" data-players="1">1 Jugador</button><button role="radio" data-players="2">2 Jugadores</button></div>
+<div class="mode-pick" role="radiogroup" aria-label="Jugadores"><button role="radio" data-players="1">1 Jugador</button><button role="radio" data-players="2">2 Jugadores</button><button role="radio" data-players="lan">Red local</button></div>
+<div id="lan-panel" hidden>
+<div id="lan-help">
+<h3>Alojar partida</h3>
+<p>Descarga el servidor, ejecútalo y comparte la URL que aparece en la consola.</p>
+<a href="https://github.com/D4nGuerrero/zombies/releases/latest" target="_blank" rel="noopener noreferrer">Descargar servidor LAN ↗</a>
+<h3>Unirse a una partida</h3>
+<p>Conéctate a la misma red y abre la URL del anfitrión en tu navegador.</p>
+</div>
+<div id="lan-lobby" hidden>
+<h3 id="lan-title"></h3>
+<ol id="lan-roster"></ol>
+<div class="lan-row"><button id="lan-ready" class="alt">Estoy listo</button><button id="lan-leave" class="alt">Desconectar</button></div>
+</div>
+<button id="lan-retry" class="alt" hidden>Volver a conectar</button>
+<p id="lan-status" role="status"></p>
+</div>
 <div class="fila"><button id="b-play">Entrar al turno</button><button data-screen="settings" class="alt">Ajustes</button><button data-screen="controls" class="alt">Controles</button></div><p id="aviso" role="status"></p></div>
 <footer><button class="liga" id="b-cred">Créditos y licencias</button></footer></main>
 <main id="s-pause" class="scr dim"><h2>Pausa</h2>

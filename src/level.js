@@ -31,3 +31,5 @@ export function colliders(m) {
   for (const p of m.perks) c.push(box(p.x, p.z, 1, 1, 2)); for (const t of m.misterio) { const s = Math.abs(Math.sin(t.face)) > .5; c.push(box(t.x, t.z, s ? .64 : 1.96, s ? 1.96 : .64, .6, t.y || 0, { prop: 'misterio' })); } return c;
 }
 export const zoneAt = (m, x, z, y = 0) => { for (const k in m.zones) { const a = m.zones[k]; if (x >= a.x0 && x <= a.x1 && z >= a.z0 && z <= a.z1 && y >= (a.y0 ?? -1) && y <= (a.y1 ?? 99)) return k; } };
+// De qué es el piso en un punto, para el sonido de los pasos y el polvo de la barrida
+export function superficie(m, x, z, y) { const casa = m.id === 'casa', k = zoneAt(m, x, z, y); if (!k) return 'pasto'; if (casa) return y > .25 ? 'madera' : 'concreto'; if (y > .25) return 'metal'; return k === 'patio' || k === 'canaveral' ? 'tierra' : 'concreto'; }
