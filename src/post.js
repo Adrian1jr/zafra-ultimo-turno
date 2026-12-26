@@ -54,6 +54,19 @@ export class Post {
     if (!baja) { this.pasa(this.ni[this.cali], this.n1); this.su.uniforms.tA.value = this.n1.texture; this.pasa(this.su, this.n2); this.me.uniforms.tA.value = this.n2.texture; } this.me.uniforms.tC.value = this.esc.texture; this.pasa(this.me, this.mix);
     if (this.par) { SUA.tZ.value = this.esc.depthTexture; SUA.zn.value = cam.near; SUA.zf.value = cam.far; SUA.tF.value = baja ? null : this.n2.texture; SUA.rS.value.set(this.w, this.h); SUA.sim.value = baja ? 1 : 0; R.render(this.par, cam); }
     let s = this.mix, i = 0; for (const t of this.br) { this.ba.uniforms.tA.value = s.texture; this.ba.uniforms.px.value.set(1 / s.width, 1 / s.height); this.ba.uniforms.pri.value = i++ ? 0 : 1; this.pasa(this.ba, t); s = t; } for (let k = NB - 1; k > 0; k--) { this.sb.uniforms.tA.value = this.br[k].texture; this.sb.uniforms.px.value.set(1 / this.br[k].width, 1 / this.br[k].height); this.sb.uniforms.k.value = .8; this.pasa(this.sb, this.br[k - 1]); }
-    this.fi.uniforms.tC.value = this.mix.texture; this.fi.uniforms.tB.value = this.br[0].texture; this.pasa(this.fi, this.ldr); const x = this.fx(); x.uniforms.tDiffuse.value = this.ldr.texture; x.uniforms.resolution.value.set(1 / this.w, 1 / this.h); this.pasa(x, o.destino || null); R.autoClear = ac;
+    this.fi.uniforms.tC.value = this.mix.texture; this.fi.uniforms.tB.value = this.br[0].texture; this.pasa(this.fi, this.ldr); const x = this.fx(); x.uniforms.tDiffuse.value = this.ldr.texture; x.uniforms.resolution.value.set(1 / this.w, 1 / this.h);
+    if (o.viewport && !o.destino) {
+      const [vx, vy, vw, vh] = o.viewport;
+      this.q.material = x;
+      R.setRenderTarget(null);
+      R.setScissorTest(true);
+      R.setViewport(vx, vy, vw, vh);
+      R.setScissor(vx, vy, vw, vh);
+      this.q.render(R);
+      R.setScissorTest(false);
+    } else {
+      this.pasa(x, o.destino || null);
+    }
+    R.autoClear = ac;
   }
 }

@@ -67,7 +67,11 @@ export class Arsenal {
     if (K.tambor) { const T = K.tambor, n = Math.min(6, faltan), e = T.ini + T.paso * n - 6, v = (K.rec[1] - K.rec[0]) / 30 / seg, l = this.tramo([K.rec[0], e, K.rec[2].split(' ').filter(s => parseInt(s) < e).join(' ')], { k: 'recarga', v, fin: () => { alCargar(n); this.tramo([T.cierra, K.rec[1], '205:cierra'], { k: 'recarga', v, fin: alFin }); } }); return l; }
     const s = vacio && K.vac ? K.vac : K.rec, l = this.tramo(s, { k: 'recarga', seg, fin: alFin }); const m = ev(s[2]).filter(e => /mag\+|tanque\+|cartucho/.test(e[1])).pop(); l.carga = [m ? m[0] : s[1] - 2, () => alCargar(faltan)]; return l;
   }
-  cancela() { if (this.lin?.k === 'recarga') this.lin = null; }
+  cancela() {
+    if (this.lin?.k !== 'recarga') return;
+    this.lin = null;
+    if (this.cur) this.cuadro(this.cur, 0);
+  }
   // Marco del puño derecho: centro de la palma y eje de lo que se empuña, en el espacio de la muñeca
   puno(D) { if (D.pu) return D.pu; const n = k => D.by[Object.keys(D.by).find(q => q.startsWith(k))], L = k => D.mano.worldToLocal(n(k).getWorldPosition(V())); D.w.updateMatrixWorld(true); const i1 = L('R_point1'), i2 = L('R_point2'), m1 = L('R_middle1'), m2 = L('R_middle2'), r1 = L('R_ring1'), r2 = L('R_ring2'), eje = i1.clone().add(i2).sub(r1).sub(r2).normalize(), largo = m1.clone().normalize(), nor = eje.clone().cross(largo).normalize(), dedo = m2.clone().sub(m1); if (dedo.dot(nor) < 0) nor.negate(); const c = m1.clone().add(m2).multiplyScalar(.5).addScaledVector(nor, .016 / D.s).addScaledVector(largo, -.012 / D.s), x = nor.clone(), y = eje, z = x.clone().cross(y).normalize(); return D.pu = { c, sg: Math.sign(z.dot(largo)) || 1, q: Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)) }; }
   // Acomoda el brazo para que lo empuñado quede en p, con su eje hacia y, y los dedos hacia l
@@ -91,13 +95,31 @@ export class Arsenal {
     const cu = new THREE.Mesh(L([[0, 0], [.033, 0], [.0365, .006], [.0365, .128], [.034, .146], [.024, .172], [.0135, .2], [.0122, .246], [.0155, .248], [.0155, .263], [.0105, .264], [.0105, .25]]), vid), li = new THREE.Mesh(L([[0, .004], [.031, .004], [.0338, .009], [.0338, .126], [.031, .144], [.0215, .168], [0, .168]]), liq), et = new THREE.Mesh(new THREE.CylinderGeometry(.0369, .0369, .076, 28, 1, true), pap); et.position.y = .07; cu.renderOrder = 2; g.add(li, et, cu); g.position.y = -.09; h.add(g); h.userData.l = liq; h.userData.e = pap; h.traverse(o => { o.frustumCulled = false; }); return h;
   }
   // ---- por cuadro ----
+  cancelaOtra() {
+    if (!this.ot) return;
+    this.scene.remove(this.ot.D.w);
+    this.ot.o.alFin?.();
+    if (this.dina) this.dina.visible = false;
+    this.ot = null;
+  }
   update(dt, s) {
+    // La mano libre baja hacia el compañero mientras se mantiene la interacción.
+    if (s.revive && !this.ot && !this.mb && this.lin?.k !== 'recarga') {
+      this.otra('throwA', [2, 6, 1], { k: 'revive', dur: 2, h: [0, 0, 0] });
+    }
+    if (this.ot?.o.k === 'revive') {
+      if (!s.revive) this.cancelaOtra();
+      else {
+        const reach = Math.sin(this.ot.t * 12);
+        this.ot.o.h = [.04, -.19 + reach * .025, -.33 - .09 * s.revive];
+      }
+    }
     this.t += dt; const D = this.cur, K = this.K; this.cam.aspect = s.cam.aspect; const zoom = K && WEAPONS[this.id]?.scope ? 0 : 1; this.cam.fov = 60 - this.ads * 12 * zoom; this.cam.updateProjectionMatrix();
     // luz del ambiente, vista desde la cámara
     if (s.env) { this.scene.environment = s.env; this.scene.environmentRotation.setFromRotationMatrix(s.cam.matrixWorldInverse); } U.uCam.value.setFromMatrix4(s.cam.matrixWorld);
     const L = this.lin; if (L && D) { if (!this.ot) L.t += dt * 30 * L.v; while (L.i < L.ev.length && L.ev[L.i][0] <= L.t) { const n = L.ev[L.i++][1]; if (n === 'casq') this.casq = .001; else { this.sonar(n); if (n === 'eyecta' && K.ey) this.vacia = K.ey[2]; } } if (L.carga && L.t >= L.carga[0]) { const c = L.carga; L.carga = null; c[1](); } this.cuadro(D, Math.min(L.t, L.b)); if (L.t >= L.b && this.lin === L) { this.lin = null; this.cuadro(D, 0); L.fin?.(); } } else if (D && !this.ot) { this.quieto += dt; if (this.quieto > 14 && K.amb && this.ads < .05 && s.vel < .3) { this.quieto = R(-8, 0); this.tramo(K.amb, { k: 'amb', libre: true }); } }
     // guardar y sacar
-    const meta = this.mb || this.ot ? 1 : 0, vb = this.ot ? 9 : 5.2; this.baja = meta > this.baja ? Math.min(1, this.baja + dt * vb) : Math.max(0, this.baja - dt * (this.ot ? 9 : 3.8)); if (this.baja >= 1 && this.alBajar) { const f = this.alBajar; this.alBajar = null; f(); }
+    const meta = this.mb || this.ot ? 1 : (s.revive || 0) * .85, vb = this.ot ? 9 : 5.2; this.baja = meta > this.baja ? Math.min(1, this.baja + dt * vb) : Math.max(0, this.baja - dt * (this.ot ? 9 : 3.8)); if (this.baja >= 1 && this.alBajar) { const f = this.alBajar; this.alBajar = null; f(); }
     // apuntar y correr
     this.spr += ((s.corre && !this.ocupada ? 1 : 0) - this.spr) * Math.min(1, dt * 7);
     this.ads += ((s.ads && !this.ot && !this.mb && !(L && L.k !== 'fire' && L.k !== 'perno' && L.k !== 'bomba' && L.k !== 'amb') ? 1 : 0) - this.ads) * Math.min(1, dt * (s.vAds || 11)); if (this.ads < .002) this.ads = 0; const a = suave(clamp(this.ads)), n = 1 - a, M = this.manos; M.update(dt, s, a); const bx = M.bx, by = M.by; this.ap.set(0, 0, -1);
